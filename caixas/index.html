@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Controle de Caixas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Open+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="caixas.css">
+<link rel="icon" type="image/png" href="../img/us-favicon.png">
+<link rel="apple-touch-icon" href="../img/us-apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c4000e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Caixas">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <picture>
+        <source srcset="../img/unisuper-logo-escuro.png" media="(prefers-color-scheme: dark)">
+        <img class="logo" src="../img/unisuper-logo-grande.png" alt="UniSuper" width="496" height="250">
+      </picture>
+      <span class="brand-sub">Controle de Caixas</span>
+    </a>
+    <nav class="tabs" id="tabs" aria-label="Seções" hidden>
+      <button class="tab" type="button" data-view="nova" aria-current="page">Nova movimentação</button>
+      <button class="tab" type="button" data-view="movs">Movimentações</button>
+      <button class="tab" type="button" data-view="forn">Fornecedores</button>
+      <button class="tab" type="button" data-view="giro">Saldos e giro</button>
+      <button class="tab" type="button" id="sair">Sair</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="banners"></div>
+
+  <section id="v-conectando">
+    <div class="empty" style="margin-top:24px"><b>Conectando ao banco de dados…</b><span>Isso leva só alguns segundos.</span></div>
+  </section>
+
+  <section id="v-login" hidden>
+    <form class="card" id="login" novalidate style="max-width:420px;margin:24px auto;display:grid;gap:14px">
+      <h2>Entrar no Controle de Caixas</h2>
+      <p class="lead" style="margin:0">Use o mesmo e-mail e senha do painel do SAC.</p>
+      <label class="f">E-mail<input type="text" id="l-email" inputmode="email" autocomplete="username" required></label>
+      <label class="f">Senha<input type="password" id="l-senha" autocomplete="current-password" required></label>
+      <div class="actions" style="margin-top:0"><button class="btn primary" type="submit" id="l-btn">Entrar</button><span class="muted" id="l-msg" role="status"></span></div>
+    </form>
+  </section>
+
+  <section id="v-negado" hidden>
+    <div class="card" style="max-width:520px;margin:24px auto;display:grid;gap:10px">
+      <h2>Seu usuário ainda não está na equipe</h2>
+      <p class="lead" style="margin:0">Você entrou como <b id="negado-email"></b>, mas esse usuário não foi liberado. Peça para cadastrarem você na tabela <span class="mono">equipe</span> do Supabase.</p>
+      <div><button class="btn" type="button" id="negado-sair">Sair</button></div>
+    </div>
+  </section>
+
+  <!-- Nova movimentação -->
+  <section id="v-nova" hidden>
+    <form class="card" id="mv-form" novalidate style="display:grid;gap:18px">
+      <div><h2>Nova movimentação</h2><p class="lead">Registre o que o fornecedor trouxe e levou nesta visita. No fim, você e o motorista assinam na tela.</p></div>
+
+      <fieldset>
+        <legend>Fornecedor</legend>
+        <div class="fields">
+          <label class="f full"><span>Fornecedor <span class="req">*</span></span><select id="mv-forn"></select></label>
+          <p class="muted full" id="mv-saldo" style="margin:0"></p>
+          <label class="f">Motorista<input type="text" id="mv-mot" maxlength="120" autocomplete="off"></label>
+          <label class="f">Documento do motorista<input type="text" id="mv-doc" maxlength="40" autocomplete="off" placeholder="CPF ou RG"></label>
+          <label class="f">Placa<input type="text" id="mv-placa" maxlength="10" autocomplete="off" autocapitalize="characters" placeholder="ABC1D23"></label>
+          <label class="f">Observação<input type="text" id="mv-obs" maxlength="1000" autocomplete="off" placeholder="Opcional"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Quantidades</legend>
+        <div class="qtds">
+          <div class="qtd-box"><h3>Caixas plásticas</h3>
+            <div class="passo"><span>Trouxe</span><button type="button" data-passo="caixas_trouxe" data-d="-1" aria-label="Menos caixas trazidas">−</button><input type="number" min="0" step="1" inputmode="numeric" id="caixas_trouxe" value="0" aria-label="Caixas que trouxe"><button type="button" data-passo="caixas_trouxe" data-d="1" aria-label="Mais caixas trazidas">+</button></div>
+            <div class="passo"><span>Levou</span><button type="button" data-passo="caixas_levou" data-d="-1" aria-label="Menos caixas levadas">−</button><input type="number" min="0" step="1" inputmode="numeric" id="caixas_levou" value="0" aria-label="Caixas que levou"><button type="button" data-passo="caixas_levou" data-d="1" aria-label="Mais caixas levadas">+</button></div>
+          </div>
+          <div class="qtd-box"><h3>Paletes</h3>
+            <div class="passo"><span>Trouxe</span><button type="button" data-passo="paletes_trouxe" data-d="-1" aria-label="Menos paletes trazidos">−</button><input type="number" min="0" step="1" inputmode="numeric" id="paletes_trouxe" value="0" aria-label="Paletes que trouxe"><button type="button" data-passo="paletes_trouxe" data-d="1" aria-label="Mais paletes trazidos">+</button></div>
+            <div class="passo"><span>Levou</span><button type="button" data-passo="paletes_levou" data-d="-1" aria-label="Menos paletes levados">−</button><input type="number" min="0" step="1" inputmode="numeric" id="paletes_levou" value="0" aria-label="Paletes que levou"><button type="button" data-passo="paletes_levou" data-d="1" aria-label="Mais paletes levados">+</button></div>
+          </div>
+        </div>
+        <p class="muted" id="mv-previa" style="margin:10px 0 0"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Assinaturas</legend>
+        <div class="ass-grid">
+          <div class="ass-campo">
+            <label class="f">Quem recebeu<input type="text" id="mv-receb" maxlength="120" autocomplete="off"></label>
+            <div class="ass-quadro" id="ass-receb"><canvas aria-label="Área para assinar: quem recebeu"></canvas><span class="ass-dica">Assine aqui com o dedo</span></div>
+            <div class="ass-acoes"><span class="muted" style="font-size:13px">Assinatura de quem recebeu</span><button class="btn small" type="button" data-limpar="ass-receb">Limpar</button></div>
+          </div>
+          <div class="ass-campo">
+            <span class="f"><span>Fornecedor / motorista</span><span class="muted" style="font-weight:400" id="mv-ass-nome">Usa o nome do motorista ou do fornecedor</span></span>
+            <div class="ass-quadro" id="ass-forn"><canvas aria-label="Área para assinar: fornecedor ou motorista"></canvas><span class="ass-dica">Assine aqui com o dedo</span></div>
+            <div class="ass-acoes"><span class="muted" style="font-size:13px">Assinatura do fornecedor / motorista</span><button class="btn small" type="button" data-limpar="ass-forn">Limpar</button></div>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="actions" style="margin-top:0">
+        <button class="btn primary" type="submit" id="mv-salvar">Salvar canhoto</button>
+        <span class="muted" id="mv-msg" role="status"></span>
+      </div>
+    </form>
+
+    <div id="mv-feito" hidden style="display:grid;gap:14px">
+      <div id="mv-canhoto"></div>
+      <div class="acoes-canhoto" id="mv-acoes"></div>
+      <div><button class="btn" type="button" id="mv-outra">Nova movimentação</button></div>
+    </div>
+  </section>
+
+  <!-- Movimentações -->
+  <section id="v-movs" hidden>
+    <div class="head-row"><div><h1>Movimentações</h1><p class="lead">Todos os canhotos. Toque num deles para ver, reenviar no WhatsApp ou cancelar.</p></div>
+      <button class="btn" type="button" id="mv-csv">Exportar planilha (CSV)</button></div>
+    <div class="filters">
+      <input type="search" id="h-q" placeholder="Buscar por nº, motorista ou placa" aria-label="Buscar">
+      <select id="h-forn" aria-label="Fornecedor"></select>
+      <label class="f" style="font-weight:400"><span class="muted" style="font-size:12px">De</span><input type="date" id="h-de" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)"></label>
+      <label class="f" style="font-weight:400"><span class="muted" style="font-size:12px">Até</span><input type="date" id="h-ate" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)"></label>
+    </div>
+    <div class="list" id="h-lista"></div>
+  </section>
+
+  <!-- Fornecedores -->
+  <section id="v-forn" hidden>
+    <div class="head-row"><div><h1>Fornecedores</h1><p class="lead">Saldo é quanto de cada fornecedor está com a gente agora (tudo que trouxe menos tudo que levou).</p></div>
+      <button class="btn primary" type="button" id="f-novo">Novo fornecedor</button></div>
+    <form class="card lj-form" id="f-form" novalidate hidden>
+      <h2 id="f-tit">Novo fornecedor</h2>
+      <div class="fields">
+        <label class="f full"><span>Nome <span class="req">*</span></span><input type="text" id="f-nome" maxlength="200"></label>
+        <label class="f">CNPJ ou CPF<input type="text" id="f-doc" maxlength="30" inputmode="numeric"></label>
+        <label class="f">WhatsApp<input type="tel" id="f-whats" inputmode="tel" placeholder="(54) 99999-8888"></label>
+      </div>
+      <div class="actions"><button class="btn primary" type="submit" id="f-salvar">Salvar</button><button class="btn" type="button" id="f-cancelar">Cancelar</button><span class="muted" id="f-msg" role="status"></span></div>
+    </form>
+    <div class="filters dois"><input type="search" id="f-q" placeholder="Buscar fornecedor" aria-label="Buscar fornecedor">
+      <select id="f-filtro" aria-label="Situação"><option value="ativos">Ativos</option><option value="inativos">Desativados</option><option value="todos">Todos</option></select></div>
+    <div class="list" id="f-lista"></div>
+  </section>
+
+  <!-- Saldos e giro -->
+  <section id="v-giro" hidden>
+    <div class="head-row"><div><h1>Saldos e giro</h1><p class="lead">Quanto entrou e voltou no período, o saldo de cada fornecedor e em quantos dias, em média, as caixas voltam.</p></div></div>
+    <div class="card rl-filtros"><div class="rl-periodo" role="group" aria-label="Período">
+      <button type="button" data-gper="30" aria-pressed="true">30 dias</button><button type="button" data-gper="90">90 dias</button><button type="button" data-gper="180">6 meses</button><button type="button" data-gper="365">1 ano</button></div></div>
+    <div id="g-corpo"></div>
+  </section>
+</main>
+
+<div id="janela-root" hidden>
+  <div class="scrim" id="janela-scrim"></div>
+  <div class="janela" role="dialog" aria-modal="true" aria-labelledby="janela-tit">
+    <div class="janela-cab"><h2 id="janela-tit" style="font-size:18px"></h2><button class="btn small" type="button" id="janela-fechar">Fechar</button></div>
+    <div id="janela-corpo"></div>
+  </div>
+</div>
+
+<footer class="rodape">
+  <div class="wrap">
+    <span>Controle de caixas e paletes dos fornecedores</span>
+    <span class="credito">App desenvolvido por Daniel Ozório Olmes</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="../comum.js"></script>
+<script src="canhoto.js"></script>
+<script>
+(function () {
+  const { $, esc, soDigitos, waNumero, foneBonito, toast, copiar, mensagemErro, store } = window.SAC;
+  const cfg = window.SAC_CONFIG || {};
+  const sb = window.SAC.cliente();
+  const EMP = cfg.empresa || '';
+  const S = { uid: null, nome: '', forn: [], movs: [], view: 'nova' };
+  const n = (v) => Number(v || 0).toLocaleString('pt-BR');
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dataLocal = (t) => { const [a, m, d] = t.split('-').map(Number); return new Date(a, m - 1, d); };
+  const linkCanhoto = (token) => new URL('canhoto.html?t=' + token, location.href).href;
+  const semAcento = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}); });
+  if (!sb) { $('v-conectando').hidden = true; $('banners').innerHTML = window.SAC.configPendente(); return; }
+
+  // ---------- telas ----------
+  function mostrar(sec) {
+    $('v-conectando').hidden = true;
+    ['login', 'negado', 'nova', 'movs', 'forn', 'giro'].forEach((v) => { $('v-' + v).hidden = v !== sec; });
+    $('tabs').hidden = !['nova', 'movs', 'forn', 'giro'].includes(sec);
+    document.querySelectorAll('.tab[data-view]').forEach((b) => { if (b.dataset.view === sec) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (sec === 'nova') { ajustarQuadros(); }
+    if (sec === 'movs') carregarMovs();
+    if (sec === 'giro') carregarGiro();
+  }
+  document.querySelectorAll('.tab[data-view]').forEach((b) => b.addEventListener('click', () => { S.view = b.dataset.view; mostrar(S.view); window.scrollTo(0, 0); }));
+
+  // ---------- login (mesmo do painel) ----------
+  const LIMITE_MS = 15000;
+  const comLimite = (p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('sem-resposta')), LIMITE_MS))]);
+  function bancoSemResposta() {
+    $('v-conectando').hidden = true;
+    $('banners').innerHTML = `<div class="banner"><div><b>O banco de dados não respondeu.</b> O plano gratuito do Supabase pausa o projeto depois de 7 dias sem uso. Para reativar: entre em <b>supabase.com</b>, abra o projeto do SAC e clique em <b>Restore project</b>. Espere uns minutos e tente de novo.
+      <div class="actions" style="margin-top:10px"><button class="btn small" type="button" onclick="location.reload()">Tentar de novo</button></div></div></div>`;
+  }
+  const vigia = setTimeout(() => { if (!$('v-conectando').hidden) bancoSemResposta(); }, LIMITE_MS);
+  $('login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('l-email').value.trim(), password = $('l-senha').value;
+    if (!email || !password) { $('l-msg').textContent = 'Informe e-mail e senha.'; return; }
+    $('l-btn').disabled = true; $('l-msg').textContent = 'Entrando…';
+    let error;
+    try { ({ error } = await comLimite(sb.auth.signInWithPassword({ email, password }))); }
+    catch (err) { $('l-btn').disabled = false; $('l-msg').textContent = ''; bancoSemResposta(); return; }
+    $('l-btn').disabled = false;
+    $('l-msg').textContent = error ? mensagemErro(error) : '';
+  });
+  const sair = () => sb.auth.signOut();
+  $('sair').addEventListener('click', sair); $('negado-sair').addEventListener('click', sair);
+  let iniciado;
+  sb.auth.onAuthStateChange((_ev, session) => {
+    const uid = session?.user?.id || null;
+    if (uid === iniciado) return;
+    iniciado = uid;
+    setTimeout(() => entrou(session), 0);
+  });
+  async function entrou(session) {
+    if (!session) { S.uid = null; mostrar('login'); return; }
+    S.uid = session.user.id;
+    let ok, error;
+    try { ({ data: ok, error } = await comLimite(sb.rpc('eh_equipe'))); } catch (e) { bancoSemResposta(); return; }
+    clearTimeout(vigia);
+    if (error) { bancoSemResposta(); return; }
+    if (!ok) { $('negado-email').textContent = session.user.email || ''; mostrar('negado'); return; }
+    $('banners').innerHTML = '';
+    const { data: eq } = await sb.from('equipe').select('nome').eq('user_id', S.uid).maybeSingle();
+    S.nome = (eq && eq.nome) || '';
+    if (!$('mv-receb').value) $('mv-receb').value = S.nome;
+    await carregarFornecedores();
+    mostrar(S.view);
+  }
+
+  // ---------- fornecedores ----------
+  async function carregarFornecedores() {
+    const { data, error } = await sb.from('vasilhame_saldos').select('*').order('nome');
+    if (error) { toast(mensagemErro(error)); return; }
+    S.forn = data || [];
+    const atual = $('mv-forn').value;
+    $('mv-forn').innerHTML = '<option value="">Escolha o fornecedor</option>' + S.forn.filter((f) => f.ativo).map((f) => `<option value="${esc(f.fornecedor_id)}">${esc(f.nome)}</option>`).join('');
+    $('mv-forn').value = atual;
+    const hAtual = $('h-forn').value;
+    $('h-forn').innerHTML = '<option value="">Todos os fornecedores</option>' + S.forn.map((f) => `<option value="${esc(f.fornecedor_id)}">${esc(f.nome)}</option>`).join('');
+    $('h-forn').value = hAtual;
+    renderFornecedores(); atualizarPrevia();
+  }
+  function renderFornecedores() {
+    const q = semAcento($('f-q').value.trim()), filtro = $('f-filtro').value;
+    const lista = S.forn.filter((f) => (filtro === 'todos' || (filtro === 'ativos') === f.ativo) && (!q || semAcento(f.nome).includes(q) || soDigitos(f.documento).includes(soDigitos(q) || '#')));
+    if (!S.forn.length) { $('f-lista').innerHTML = '<div class="empty"><b>Nenhum fornecedor cadastrado</b><span>Toque em "Novo fornecedor" para começar. Depois, lance o saldo inicial de caixas e paletes de cada um.</span></div>'; return; }
+    $('f-lista').innerHTML = '<div class="fn-row hd"><span>Fornecedor</span><span>Caixas</span><span>Paletes</span><span>Última visita</span><span></span></div>' + (lista.map((f) => `<div class="fn-row${f.ativo ? '' : ' inativo'}" data-forn="${esc(f.fornecedor_id)}">
+        <div class="lj-info"><b>${esc(f.nome)}</b>${f.ativo ? '' : ' <span class="tag">Desativado</span>'}<span class="sub">${esc([f.documento, f.whatsapp ? foneBonito(f.whatsapp) : ''].filter(Boolean).join(' · ') || 'Sem documento e WhatsApp')}</span></div>
+        <span class="saldo">${n(f.caixas)}<small>caixas</small></span><span class="saldo">${n(f.paletes)}<small>paletes</small></span>
+        <span class="sub">${f.ultima_visita ? esc(new Date(f.ultima_visita).toLocaleDateString('pt-BR')) : '—'}</span>
+        <div class="lj-acoes"><button class="btn small" type="button" data-acao="hist">Histórico</button><button class="btn small" type="button" data-acao="ajuste">Ajustar saldo</button><button class="btn small" type="button" data-acao="editar">Editar</button><button class="btn small" type="button" data-acao="ativar">${f.ativo ? 'Desativar' : 'Reativar'}</button></div>
+      </div>`).join('') || '<div class="empty"><b>Nenhum fornecedor com esse filtro</b></div>');
+  }
+  $('f-q').addEventListener('input', renderFornecedores); $('f-filtro').addEventListener('change', renderFornecedores);
+  let editando = null;
+  function abrirFormForn(f) {
+    editando = f || null;
+    $('f-form').hidden = false; $('f-tit').textContent = f ? 'Editar ' + f.nome : 'Novo fornecedor';
+    $('f-nome').value = f?.nome || ''; $('f-doc').value = f?.documento || ''; $('f-whats').value = f?.whatsapp ? foneBonito(f.whatsapp) : ''; $('f-msg').textContent = '';
+    $('f-nome').focus();
+  }
+  $('f-novo').addEventListener('click', () => abrirFormForn(null));
+  $('f-cancelar').addEventListener('click', () => { $('f-form').hidden = true; });
+  $('f-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const dados = { nome: $('f-nome').value.trim(), documento: $('f-doc').value.trim() || null, whatsapp: soDigitos($('f-whats').value) || null };
+    if (!dados.nome) { $('f-msg').textContent = 'Informe o nome do fornecedor.'; return; }
+    if (dados.whatsapp && dados.whatsapp.length < 10) { $('f-msg').textContent = 'Confira o WhatsApp: use DDD + número.'; return; }
+    $('f-salvar').disabled = true;
+    const { error } = editando ? await sb.from('fornecedores').update(dados).eq('id', editando.fornecedor_id) : await sb.from('fornecedores').insert(dados);
+    $('f-salvar').disabled = false;
+    if (error) { $('f-msg').textContent = mensagemErro(error); return; }
+    $('f-form').hidden = true; toast(editando ? 'Fornecedor atualizado.' : 'Fornecedor cadastrado.');
+    carregarFornecedores();
+  });
+  $('f-lista').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-acao]'); if (!b) return;
+    const f = S.forn.find((x) => x.fornecedor_id === b.closest('[data-forn]').dataset.forn); if (!f) return;
+    const acao = b.dataset.acao;
+    if (acao === 'editar') { abrirFormForn(f); window.scrollTo(0, 0); }
+    if (acao === 'hist') { $('h-forn').value = f.fornecedor_id; S.view = 'movs'; mostrar('movs'); window.scrollTo(0, 0); }
+    if (acao === 'ativar') {
+      const { error } = await sb.from('fornecedores').update({ ativo: !f.ativo }).eq('id', f.fornecedor_id);
+      if (error) { toast(mensagemErro(error)); return; }
+      toast(f.ativo ? 'Fornecedor desativado.' : 'Fornecedor reativado.'); carregarFornecedores();
+    }
+    if (acao === 'ajuste') abrirAjuste(f);
+  });
+  // Ajuste de saldo (ex.: saldo inicial): entra como movimento "ajuste", sem assinaturas.
+  function abrirAjuste(f) {
+    abrirJanela('Ajustar saldo · ' + f.nome, `<form id="aj-form" class="card" style="display:grid;gap:12px" novalidate>
+      <p class="lead" style="margin:0">Saldo atual: <b>${n(f.caixas)} caixas</b> e <b>${n(f.paletes)} paletes</b>. Use para lançar o saldo inicial ou corrigir uma contagem. Fica registrado como "Ajuste", sem assinaturas.</p>
+      <div class="fields">
+        <label class="f">Caixas: somar ao saldo<input type="number" min="0" step="1" id="aj-c-mais" value="0"></label>
+        <label class="f">Caixas: tirar do saldo<input type="number" min="0" step="1" id="aj-c-menos" value="0"></label>
+        <label class="f">Paletes: somar ao saldo<input type="number" min="0" step="1" id="aj-p-mais" value="0"></label>
+        <label class="f">Paletes: tirar do saldo<input type="number" min="0" step="1" id="aj-p-menos" value="0"></label>
+        <label class="f full"><span>Motivo <span class="req">*</span></span><input type="text" id="aj-obs" maxlength="300" placeholder="Ex.: saldo inicial conferido em 02/12"></label>
+      </div>
+      <div class="actions" style="margin-top:0"><button class="btn primary" type="submit">Lançar ajuste</button><span class="muted" id="aj-msg" role="status"></span></div></form>`);
+    $('aj-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = (id) => Math.max(0, Math.floor(Number($(id).value) || 0));
+      const dados = { fornecedor_id: f.fornecedor_id, tipo: 'ajuste', caixas_trouxe: v('aj-c-mais'), caixas_levou: v('aj-c-menos'), paletes_trouxe: v('aj-p-mais'), paletes_levou: v('aj-p-menos'), observacao: $('aj-obs').value.trim(), recebedor_nome: S.nome, registrado_por: S.uid };
+      if (!dados.observacao) { $('aj-msg').textContent = 'Escreva o motivo do ajuste.'; return; }
+      if (!(dados.caixas_trouxe + dados.caixas_levou + dados.paletes_trouxe + dados.paletes_levou)) { $('aj-msg').textContent = 'Informe alguma quantidade.'; return; }
+      const { error } = await sb.from('vasilhame_movimentos').insert(dados);
+      if (error) { $('aj-msg').textContent = mensagemErro(error); return; }
+      fecharJanela(); toast('Ajuste lançado.'); carregarFornecedores();
+    });
+  }
+
+  // ---------- assinatura com o dedo ----------
+  function Quadro(el) {
+    const cv = el.querySelector('canvas'), g = cv.getContext('2d');
+    let tracos = [], atual = null;
+    function desenhar() {
+      const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!r.width) return;
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 2.6; g.strokeStyle = '#111827';
+      tracos.forEach((t) => { g.beginPath(); t.forEach((p, i) => { const x = p[0] * r.width, y = p[1] * r.height; i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (t.length === 1) g.lineTo(t[0][0] * r.width + 0.1, t[0][1] * r.height); g.stroke(); });
+    }
+    const ponto = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+    cv.addEventListener('pointerdown', (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); atual = [ponto(e)]; tracos.push(atual); el.classList.add('assinado'); desenhar(); });
+    cv.addEventListener('pointermove', (e) => { if (!atual) return; atual.push(ponto(e)); desenhar(); });
+    const fim = () => { atual = null; };
+    cv.addEventListener('pointerup', fim); cv.addEventListener('pointercancel', fim);
+    return {
+      vazio: () => !tracos.some((t) => t.length > 2),
+      limpar: () => { tracos = []; el.classList.remove('assinado'); desenhar(); },
+      ajustar: desenhar,
+      // PNG transparente, no máximo 600 px de largura para ficar leve
+      imagem: () => {
+        const r = cv.getBoundingClientRect(), w = Math.min(600, Math.round(r.width)), h = Math.round(w * r.height / r.width);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 2.6 * (w / r.width) + 0.4; x.strokeStyle = '#111827';
+        tracos.forEach((t) => { x.beginPath(); t.forEach((p, i) => { i ? x.lineTo(p[0] * w, p[1] * h) : x.moveTo(p[0] * w, p[1] * h); }); x.stroke(); });
+        return c.toDataURL('image/png');
+      }
+    };
+  }
+  const assReceb = Quadro($('ass-receb')), assForn = Quadro($('ass-forn'));
+  function ajustarQuadros() { setTimeout(() => { assReceb.ajustar(); assForn.ajustar(); }, 0); }
+  window.addEventListener('resize', ajustarQuadros);
+  document.querySelectorAll('[data-limpar]').forEach((b) => b.addEventListener('click', () => (b.dataset.limpar === 'ass-receb' ? assReceb : assForn).limpar()));
+
+  // ---------- nova movimentação ----------
+  const CAMPOS = ['caixas_trouxe', 'caixas_levou', 'paletes_trouxe', 'paletes_levou'];
+  const qtd = (id) => Math.max(0, Math.floor(Number($(id).value) || 0));
+  document.querySelectorAll('[data-passo]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.passo; $(id).value = Math.max(0, qtd(id) + Number(b.dataset.d)); atualizarPrevia(); }));
+  CAMPOS.forEach((id) => $(id).addEventListener('input', atualizarPrevia));
+  $('mv-forn').addEventListener('change', atualizarPrevia);
+  $('mv-mot').addEventListener('input', atualizarPrevia);
+  function atualizarPrevia() {
+    const f = S.forn.find((x) => x.fornecedor_id === $('mv-forn').value);
+    $('mv-saldo').textContent = f ? `Saldo atual de ${f.nome}: ${n(f.caixas)} caixas e ${n(f.paletes)} paletes.` : '';
+    $('mv-previa').textContent = f ? `Depois deste canhoto: ${n(f.caixas + qtd('caixas_trouxe') - qtd('caixas_levou'))} caixas e ${n(f.paletes + qtd('paletes_trouxe') - qtd('paletes_levou'))} paletes com ${EMP || 'a gente'}.` : '';
+    $('mv-ass-nome').textContent = $('mv-mot').value.trim() || (f ? f.nome : 'Usa o nome do motorista ou do fornecedor');
+  }
+  $('mv-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fid = $('mv-forn').value;
+    const msg = (t, foco) => { $('mv-msg').textContent = t; if (foco) foco.focus(); };
+    if (!fid) return msg('Escolha o fornecedor.', $('mv-forn'));
+    const q = Object.fromEntries(CAMPOS.map((c) => [c, qtd(c)]));
+    if (!(q.caixas_trouxe + q.caixas_levou + q.paletes_trouxe + q.paletes_levou)) return msg('Informe quantas caixas ou paletes ele trouxe ou levou.', $('caixas_trouxe'));
+    if (!$('mv-receb').value.trim()) return msg('Escreva o nome de quem recebeu.', $('mv-receb'));
+    if (assReceb.vazio()) return msg('Falta a assinatura de quem recebeu.');
+    if (assForn.vazio()) return msg('Falta a assinatura do fornecedor ou motorista.');
+    const dados = { fornecedor_id: fid, tipo: 'visita', ...q, motorista_nome: $('mv-mot').value.trim() || null, motorista_doc: $('mv-doc').value.trim() || null,
+      placa: $('mv-placa').value.trim().toUpperCase() || null, observacao: $('mv-obs').value.trim() || null, recebedor_nome: $('mv-receb').value.trim(),
+      assinatura_recebedor: assReceb.imagem(), assinatura_fornecedor: assForn.imagem(), registrado_por: S.uid };
+    $('mv-salvar').disabled = true; msg('Salvando canhoto…');
+    const { data, error } = await sb.from('vasilhame_movimentos').insert(dados).select('token').single();
+    $('mv-salvar').disabled = false;
+    if (error) return msg(mensagemErro(error));
+    msg('');
+    store.set('caixas.recebedor', dados.recebedor_nome);
+    await carregarFornecedores();
+    const { data: cn } = await sb.rpc('canhoto_publico', { p_token: data.token });
+    mostrarFeito(cn, data.token, fid);
+  });
+  function acoesCanhoto(cn, token, fid) {
+    const f = S.forn.find((x) => x.fornecedor_id === fid) || {};
+    const link = linkCanhoto(token), texto = Canhoto.textoWhats(cn, link, EMP);
+    const num = waNumero(f.whatsapp);
+    return `${num ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(texto)}">Enviar no WhatsApp de ${esc(cn.fornecedor)}</a>` : `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(texto)}">Enviar no WhatsApp</a>`}
+      <button class="btn" type="button" data-cn="imagem">Compartilhar imagem</button>
+      <button class="btn" type="button" data-cn="link">Copiar link do canhoto</button>`;
+  }
+  function ligarAcoes(raiz, cn, token) {
+    raiz.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-cn]'); if (!b) return;
+      if (b.dataset.cn === 'link') copiar(linkCanhoto(token));
+      if (b.dataset.cn === 'imagem') {
+        const blob = await Canhoto.imagem(cn, EMP);
+        const nome = 'canhoto-' + String(cn.numero).padStart(6, '0') + '.png', arq = new File([blob], nome, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [arq] })) { try { await navigator.share({ files: [arq], title: 'Canhoto ' + Canhoto.num(cn.numero) }); return; } catch (err) { if (err && err.name === 'AbortError') return; } }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        toast('Imagem do canhoto salva.');
+      }
+    });
+  }
+  function mostrarFeito(cn, token, fid) {
+    $('mv-form').hidden = true; $('mv-feito').hidden = false;
+    $('mv-canhoto').innerHTML = Canhoto.html(cn, EMP);
+    const acoes = $('mv-acoes').cloneNode(false); $('mv-acoes').replaceWith(acoes);
+    acoes.innerHTML = acoesCanhoto(cn, token, fid); ligarAcoes(acoes, cn, token);
+    window.scrollTo(0, 0); toast('Canhoto ' + Canhoto.num(cn.numero) + ' salvo.');
+  }
+  $('mv-outra').addEventListener('click', () => {
+    CAMPOS.forEach((c) => { $(c).value = 0; }); ['mv-forn', 'mv-mot', 'mv-doc', 'mv-placa', 'mv-obs'].forEach((id) => { $(id).value = ''; });
+    assReceb.limpar(); assForn.limpar(); atualizarPrevia();
+    $('mv-feito').hidden = true; $('mv-form').hidden = false; ajustarQuadros(); window.scrollTo(0, 0);
+  });
+  $('mv-receb').value = store.get('caixas.recebedor') || '';
+
+  // ---------- movimentações ----------
+  const COLS = 'id, numero, token, tipo, data, fornecedor_id, caixas_trouxe, caixas_levou, paletes_trouxe, paletes_levou, motorista_nome, motorista_doc, placa, observacao, recebedor_nome, cancelado, cancelado_motivo';
+  (function () { const h = new Date(), d = new Date(); d.setDate(d.getDate() - 30); $('h-de').value = iso(d); $('h-ate').value = iso(h); })();
+  async function carregarMovs() {
+    const de = $('h-de').value, ate = $('h-ate').value;
+    if (!de || !ate) return;
+    const fim = dataLocal(ate); fim.setDate(fim.getDate() + 1);
+    $('h-lista').innerHTML = '<div class="empty"><b>Carregando…</b></div>';
+    let consulta = sb.from('vasilhame_movimentos').select(COLS).gte('data', dataLocal(de).toISOString()).lt('data', fim.toISOString()).order('numero', { ascending: false }).limit(1000);
+    if ($('h-forn').value) consulta = consulta.eq('fornecedor_id', $('h-forn').value);
+    const { data, error } = await consulta;
+    if (error) { $('h-lista').innerHTML = `<div class="empty"><b>Não foi possível carregar</b><span>${esc(mensagemErro(error))}</span></div>`; return; }
+    S.movs = data || []; renderMovs();
+  }
+  const nomeForn = (id) => (S.forn.find((f) => f.fornecedor_id === id) || {}).nome || '—';
+  function renderMovs() {
+    const q = semAcento($('h-q').value.trim());
+    const lista = S.movs.filter((m) => !q || String(m.numero).includes(q.replace(/\D/g, '') || '#') || semAcento([m.motorista_nome, m.placa, nomeForn(m.fornecedor_id)].join(' ')).includes(q));
+    $('h-lista').innerHTML = lista.length ? '<div class="mv-row hd"><span>Nº</span><span>Data</span><span>Fornecedor</span><span>Caixas</span><span>Paletes</span><span>Situação</span></div>' + lista.map((m) => `<button class="mv-row${m.cancelado ? ' cancelado' : ''}" type="button" data-mov="${esc(m.id)}">
+        <span class="mono">${esc(Canhoto.num(m.numero))}</span><span class="sub">${esc(new Date(m.data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</span>
+        <span class="forn"><b>${esc(nomeForn(m.fornecedor_id))}</b>${m.motorista_nome ? `<span class="sub" style="display:block">${esc(m.motorista_nome)}${m.placa ? ' · ' + esc(m.placa) : ''}</span>` : ''}</span>
+        <span class="q">Caixas: trouxe <b>${n(m.caixas_trouxe)}</b> · levou <b>${n(m.caixas_levou)}</b></span>
+        <span class="q">Paletes: trouxe <b>${n(m.paletes_trouxe)}</b> · levou <b>${n(m.paletes_levou)}</b></span>
+        <span>${m.cancelado ? '<span class="dec dec-recusado">Cancelado</span>' : m.tipo === 'ajuste' ? '<span class="dec dec-pendente">Ajuste</span>' : '<span class="dec dec-aceito">Assinado</span>'}</span>
+      </button>`).join('') : '<div class="empty"><b>Nenhuma movimentação nesse período</b><span>Mude as datas ou o fornecedor.</span></div>';
+  }
+  ['h-de', 'h-ate', 'h-forn'].forEach((id) => $(id).addEventListener('change', carregarMovs));
+  $('h-q').addEventListener('input', renderMovs);
+  $('h-lista').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-mov]'); if (!b) return;
+    const m = S.movs.find((x) => x.id === b.dataset.mov); if (!m) return;
+    const { data: cn, error } = await sb.rpc('canhoto_publico', { p_token: m.token });
+    if (error || !cn) { toast(error ? mensagemErro(error) : 'Canhoto não encontrado.'); return; }
+    abrirJanela((m.tipo === 'ajuste' ? 'Ajuste ' : 'Canhoto ') + Canhoto.num(m.numero), Canhoto.html(cn, EMP) +
+      `<div class="acoes-canhoto" id="j-acoes">${acoesCanhoto(cn, m.token, m.fornecedor_id)}</div>` +
+      (m.cancelado ? '' : `<form id="j-cancelar" class="card" style="display:grid;gap:10px" novalidate><b>Cancelar este ${m.tipo === 'ajuste' ? 'ajuste' : 'canhoto'}</b><span class="muted" style="font-size:14px">Ele continua no histórico, marcado como cancelado, e sai do saldo.</span>
+        <label class="f"><span>Motivo <span class="req">*</span></span><input type="text" id="j-motivo" maxlength="300" placeholder="Ex.: lançado em duplicidade"></label>
+        <div class="actions" style="margin-top:0"><button class="btn" type="submit" style="color:var(--bad);border-color:var(--bad)">Cancelar canhoto</button><span class="muted" id="j-msg" role="status"></span></div></form>`));
+    ligarAcoes($('j-acoes'), cn, m.token);
+    const fc = $('j-cancelar');
+    if (fc) fc.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const motivo = $('j-motivo').value.trim();
+      if (!motivo) { $('j-msg').textContent = 'Escreva o motivo do cancelamento.'; return; }
+      const { error: err } = await sb.from('vasilhame_movimentos').update({ cancelado: true, cancelado_motivo: motivo, cancelado_em: new Date().toISOString() }).eq('id', m.id);
+      if (err) { $('j-msg').textContent = mensagemErro(err); return; }
+      fecharJanela(); toast('Canhoto cancelado. O saldo foi ajustado.'); await carregarFornecedores(); carregarMovs();
+    });
+  });
+  $('mv-csv').addEventListener('click', () => {
+    const cel = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const cols = ['Número', 'Data', 'Tipo', 'Fornecedor', 'Motorista', 'Documento', 'Placa', 'Caixas trouxe', 'Caixas levou', 'Paletes trouxe', 'Paletes levou', 'Recebido por', 'Observação', 'Situação', 'Motivo do cancelamento'];
+    const linhas = S.movs.map((m) => [m.numero, new Date(m.data).toLocaleString('pt-BR'), m.tipo === 'ajuste' ? 'Ajuste' : 'Visita', nomeForn(m.fornecedor_id), m.motorista_nome, m.motorista_doc, m.placa,
+      m.caixas_trouxe, m.caixas_levou, m.paletes_trouxe, m.paletes_levou, m.recebedor_nome, m.observacao, m.cancelado ? 'Cancelado' : 'Válido', m.cancelado_motivo].map(cel).join(';'));
+    const blob = new Blob(['﻿' + cols.map(cel).join(';') + '\n' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `caixas-${$('h-de').value}-a-${$('h-ate').value}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  // ---------- saldos e giro ----------
+  let giroDias = 30;
+  document.querySelector('[data-gper]').parentElement.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gper]'); if (!b) return;
+    giroDias = Number(b.dataset.gper);
+    document.querySelectorAll('[data-gper]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    carregarGiro();
+  });
+  async function carregarGiro() {
+    $('g-corpo').innerHTML = '<div class="empty"><b>Calculando…</b></div>';
+    const ini = new Date(); ini.setHours(0, 0, 0, 0); ini.setDate(ini.getDate() - (giroDias - 1));
+    const { data, error } = await sb.from('vasilhame_movimentos').select('fornecedor_id, tipo, caixas_trouxe, caixas_levou, paletes_trouxe, paletes_levou')
+      .eq('cancelado', false).eq('tipo', 'visita').gte('data', ini.toISOString()).limit(5000);
+    if (error) { $('g-corpo').innerHTML = `<div class="empty"><b>Não foi possível calcular</b><span>${esc(mensagemErro(error))}</span></div>`; return; }
+    const por = {};
+    (data || []).forEach((m) => { const o = por[m.fornecedor_id] = por[m.fornecedor_id] || { ct: 0, cl: 0, pt: 0, pl: 0, visitas: 0 }; o.ct += m.caixas_trouxe; o.cl += m.caixas_levou; o.pt += m.paletes_trouxe; o.pl += m.paletes_levou; o.visitas++; });
+    // Dias para voltar ≈ saldo atual ÷ média diária do que o fornecedor levou de volta no período.
+    const dias = (saldo, levou) => levou > 0 ? Math.round(saldo / (levou / giroDias)) : null;
+    const retorno = (levou, trouxe) => trouxe > 0 ? Math.round(levou / trouxe * 100) + '%' : '—';
+    const linhas = S.forn.filter((f) => f.ativo || por[f.fornecedor_id]).map((f) => ({ f, o: por[f.fornecedor_id] || { ct: 0, cl: 0, pt: 0, pl: 0, visitas: 0 } }))
+      .sort((a, b) => b.f.caixas - a.f.caixas);
+    const tot = linhas.reduce((t, { f, o }) => ({ c: t.c + f.caixas, p: t.p + f.paletes, ct: t.ct + o.ct, cl: t.cl + o.cl, pt: t.pt + o.pt, pl: t.pl + o.pl }), { c: 0, p: 0, ct: 0, cl: 0, pt: 0, pl: 0 });
+    const dc = dias(tot.c, tot.cl), dp = dias(tot.p, tot.pl);
+    if (!S.forn.length) { $('g-corpo').innerHTML = '<div class="empty"><b>Nenhum fornecedor cadastrado</b><span>Cadastre na aba Fornecedores.</span></div>'; return; }
+    $('g-corpo').innerHTML = `<div class="kpis">
+        <div class="kpi"><span>Caixas com a gente</span><b>${n(tot.c)}</b></div>
+        <div class="kpi"><span>Paletes com a gente</span><b>${n(tot.p)}</b></div>
+        <div class="kpi"><span>Caixas: trouxeram / levaram</span><b>${n(tot.ct)} / ${n(tot.cl)}</b></div>
+        <div class="kpi"><span>Caixas voltam em</span><b>${dc == null ? '—' : n(dc) + ' dias'}</b></div>
+      </div>
+      <section class="card rl-graf"><h2>Por fornecedor · últimos ${giroDias} dias</h2>
+        <div class="rl-tabela-wrap"><table class="giro-tab"><thead><tr><th>Fornecedor</th><th>Saldo caixas</th><th>Trouxe / levou</th><th>Retorno</th><th>Voltam em</th><th>Saldo paletes</th><th>Trouxe / levou</th><th>Visitas</th></tr></thead>
+        <tbody>${linhas.map(({ f, o }) => { const d1 = dias(f.caixas, o.cl); return `<tr><td><b>${esc(f.nome)}</b></td><td><b>${n(f.caixas)}</b></td><td>${n(o.ct)} / ${n(o.cl)}</td><td>${retorno(o.cl, o.ct)}</td>
+          <td>${d1 == null ? '—' : n(d1) + ' dias'}</td><td><b>${n(f.paletes)}</b></td><td>${n(o.pt)} / ${n(o.pl)}</td><td>${n(o.visitas)}</td></tr>`; }).join('')}</tbody></table></div>
+        <p class="muted" style="margin:0;font-size:13px"><b>Retorno</b> = quanto levou ÷ quanto trouxe no período. <b>Voltam em</b> = saldo atual ÷ média diária que o fornecedor levou de volta (quanto menor, mais rápido o giro). Ajustes de saldo e canhotos cancelados não entram no período.${dp != null ? ` Paletes voltam em cerca de ${n(dp)} dias.` : ''}</p>
+      </section>`;
+  }
+
+  // ---------- janela ----------
+  function abrirJanela(tit, corpo) { $('janela-tit').textContent = tit; $('janela-corpo').innerHTML = corpo; $('janela-root').hidden = false; $('janela-fechar').focus(); }
+  function fecharJanela() { $('janela-root').hidden = true; $('janela-corpo').innerHTML = ''; }
+  $('janela-fechar').addEventListener('click', fecharJanela); $('janela-scrim').addEventListener('click', fecharJanela);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('janela-root').hidden) fecharJanela(); });
+})();
+</script>
+</body>
+</html>

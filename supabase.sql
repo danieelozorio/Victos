@@ -548,6 +548,53 @@ revoke all on function public.canhoto_publico(text) from public;
 grant execute on function public.canhoto_publico(text) to anon, authenticated;
 
 -- =====================================================================
+-- CANHOTOS DE NOTA FISCAL (app canhotos/)
+-- Uma foto pode ter vários canhotos; cada número de nota fica ligado à foto.
+-- =====================================================================
+create table if not exists public.canhoto_fotos (
+  id            uuid primary key default gen_random_uuid(),
+  caminho       text not null unique,              -- arquivo no bucket "canhotos"
+  pasta         text check (char_length(pasta) <= 60),
+  enviado_por   uuid default auth.uid(),
+  enviado_nome  text check (char_length(enviado_nome) <= 120),
+  criado_em     timestamptz not null default now()
+);
+create table if not exists public.canhoto_notas (
+  id        uuid primary key default gen_random_uuid(),
+  foto_id   uuid not null references public.canhoto_fotos (id) on delete cascade,
+  numero    bigint not null check (numero > 0 and numero < 1000000000),
+  criado_em timestamptz not null default now(),
+  unique (foto_id, numero)
+);
+create index if not exists canhoto_notas_numero_idx on public.canhoto_notas (numero);
+create index if not exists canhoto_notas_foto_idx on public.canhoto_notas (foto_id);
+create index if not exists canhoto_fotos_data_idx on public.canhoto_fotos (criado_em desc);
+
+alter table public.canhoto_fotos enable row level security;
+alter table public.canhoto_notas enable row level security;
+drop policy if exists canhoto_fotos_equipe on public.canhoto_fotos;
+drop policy if exists canhoto_notas_equipe on public.canhoto_notas;
+create policy canhoto_fotos_equipe on public.canhoto_fotos for all to authenticated using (public.eh_equipe()) with check (public.eh_equipe());
+create policy canhoto_notas_equipe on public.canhoto_notas for all to authenticated using (public.eh_equipe()) with check (public.eh_equipe());
+revoke all on public.canhoto_fotos, public.canhoto_notas from anon;
+grant select, insert, update, delete on public.canhoto_fotos, public.canhoto_notas to authenticated;
+
+-- Fotos dos canhotos: bucket privado, só a equipe envia, vê e apaga.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('canhotos', 'canhotos', false, 10485760, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists canhotos_equipe_envia on storage.objects;
+drop policy if exists canhotos_equipe_le    on storage.objects;
+drop policy if exists canhotos_equipe_apaga on storage.objects;
+create policy canhotos_equipe_envia on storage.objects for insert to authenticated
+  with check (bucket_id = 'canhotos' and public.eh_equipe());
+create policy canhotos_equipe_le on storage.objects for select to authenticated
+  using (bucket_id = 'canhotos' and public.eh_equipe());
+create policy canhotos_equipe_apaga on storage.objects for delete to authenticated
+  using (bucket_id = 'canhotos' and public.eh_equipe());
+
+-- =====================================================================
 -- DEPOIS DE RODAR: cadastre a equipe.
 -- 1) Em Authentication > Users > Add user, crie o usuário (e-mail e senha).
 -- 2) Rode o comando abaixo trocando o e-mail e o nome:

@@ -1,0 +1,52 @@
+/* Canhotos de Notas: usa as cores e componentes de ../estilo.css */
+
+.cn-fotobtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cn-grande { min-height: 72px; font-size: 18px; justify-content: center; cursor: pointer; }
+@media (max-width: 520px) { .cn-fotobtns { grid-template-columns: minmax(0, 1fr); } }
+
+.cn-previa { border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+.cn-previa img { display: block; width: 100%; max-height: 60vh; object-fit: contain; }
+
+.cn-lendo { display: grid; gap: 8px; color: var(--muted); font-size: 14px; }
+.cn-barra { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--line); }
+.cn-barra i { display: block; height: 100%; width: 5%; background: var(--grad); transition: width .3s; }
+
+.cn-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cn-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.cn-chip b { font-size: 17px; }
+.cn-chip small { font-size: 12px; color: var(--warn); font-weight: 600; }
+.cn-chip.ja { border-color: var(--warn); background: var(--warn-soft); }
+.cn-chip button { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--surface); color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+
+.cn-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.cn-add input { font-size: 17px; }
+
+.cn-feito { display: grid; gap: 8px; padding: 16px; border-radius: 12px; background: var(--ok-soft); border: 1px solid var(--line); }
+.cn-feito b { font-family: var(--f-display); font-size: 20px; color: var(--ok); }
+.cn-feito span { overflow-wrap: anywhere; }
+
+.cn-busca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 16px; }
+.cn-busca input { font-size: 20px; font-weight: 600; }
+.cn-sub { font-size: 16px; color: var(--muted); margin: 4px 0 10px; }
+.cn-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cn-falta b { color: var(--bad); }
+.cn-falta .mono { overflow-wrap: anywhere; }
+
+.cn-res { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; margin-bottom: 12px; align-items: start; }
+.cn-res-img { display: grid; place-items: center; border-radius: 10px; overflow: hidden; background: #000; min-height: 120px; }
+.cn-res-img img { display: block; width: 100%; height: auto; }
+.cn-res-info { display: grid; gap: 8px; min-width: 0; }
+.cn-res-nums { display: flex; flex-wrap: wrap; gap: 6px; }
+.cn-num { font-family: var(--f-mono); font-weight: 600; font-size: 15px; padding: 3px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
+.cn-num.achado { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.cn-pasta { font-size: 15px; }
+.cn-res-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 620px) { .cn-res { grid-template-columns: minmax(0, 1fr); } }
+
+.cn-perigo { color: var(--bad); border-color: var(--bad); }
+
+/* Janela */
+.janela { position: fixed; z-index: 31; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(620px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; background: var(--bg); border-radius: 14px; box-shadow: var(--shadow); padding: 16px; display: grid; gap: 14px; }
+.janela-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.btn.wa { background: #1f9d55; border-color: #1f9d55; color: #ffffff; }
+.cn-kpis .kpi span { font-size: 11px; letter-spacing: .02em; }

@@ -74,6 +74,16 @@ Endereço: `https://danieelozorio.github.io/Victos/caixas/`. Usa o mesmo login d
 - **Ajustar saldo:** use para lançar o saldo inicial ou corrigir uma contagem (fica registrado como "Ajuste").
 - **Saldos e giro:** quanto entrou e voltou no período, a taxa de retorno e em quantos dias as caixas costumam voltar.
 
+## Canhotos de Notas (app separado)
+
+Endereço: `https://danieelozorio.github.io/Victos/canhotos/`. Mesmo login da equipe, instalável no celular.
+
+- **Fotografar:** uma foto com vários canhotos lado a lado. O app lê os números das notas no próprio celular (Tesseract.js) e mostra a lista para conferir: tirar um número errado, digitar um que faltou e dizer em qual pasta o papel vai ficar.
+- Números que **já foram salvos** antes aparecem marcados.
+- **Buscar:** pelo número da nota (com ou sem pontos e zeros). Aparece a foto com o número destacado, a data e a pasta do papel. Dá para colar vários números de uma vez e ver quais **não têm canhoto**.
+- **Corrigir números** ou **apagar** uma foto, e **compartilhar** a foto no WhatsApp.
+- As fotos ficam no bucket privado `canhotos` (cerca de 200 KB cada).
+
 ## Como os dados ficam protegidos
 
 - A loja **não lê o banco**. Ela só abre chamados e consulta um chamado quando sabe o protocolo **e** o WhatsApp usado na abertura.

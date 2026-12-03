@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Canhotos de Notas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Open+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="canhotos.css">
+<link rel="icon" type="image/png" href="../img/us-favicon.png">
+<link rel="apple-touch-icon" href="../img/us-apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c4000e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Canhotos">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <picture>
+        <source srcset="../img/unisuper-logo-escuro.png" media="(prefers-color-scheme: dark)">
+        <img class="logo" src="../img/unisuper-logo-grande.png" alt="UniSuper" width="496" height="250">
+      </picture>
+      <span class="brand-sub">Canhotos de Notas</span>
+    </a>
+    <nav class="tabs" id="tabs" aria-label="Seções" hidden>
+      <button class="tab" type="button" data-view="foto" aria-current="page">Fotografar</button>
+      <button class="tab" type="button" data-view="busca">Buscar</button>
+      <button class="tab" type="button" id="sair">Sair</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="banners"></div>
+
+  <section id="v-conectando">
+    <div class="empty" style="margin-top:24px"><b>Conectando ao banco de dados…</b><span>Isso leva só alguns segundos.</span></div>
+  </section>
+
+  <section id="v-login" hidden>
+    <form class="card" id="login" novalidate style="max-width:420px;margin:24px auto;display:grid;gap:14px">
+      <h2>Entrar em Canhotos de Notas</h2>
+      <p class="lead" style="margin:0">Use o mesmo e-mail e senha do painel do SAC.</p>
+      <label class="f">E-mail<input type="text" id="l-email" inputmode="email" autocomplete="username" required></label>
+      <label class="f">Senha<input type="password" id="l-senha" autocomplete="current-password" required></label>
+      <div class="actions" style="margin-top:0"><button class="btn primary" type="submit" id="l-btn">Entrar</button><span class="muted" id="l-msg" role="status"></span></div>
+    </form>
+  </section>
+
+  <section id="v-negado" hidden>
+    <div class="card" style="max-width:520px;margin:24px auto;display:grid;gap:10px">
+      <h2>Seu usuário ainda não está na equipe</h2>
+      <p class="lead" style="margin:0">Você entrou como <b id="negado-email"></b>, mas esse usuário não foi liberado. Peça para cadastrarem você na tabela <span class="mono">equipe</span> do Supabase.</p>
+      <div><button class="btn" type="button" id="negado-sair">Sair</button></div>
+    </div>
+  </section>
+
+  <!-- Fotografar -->
+  <section id="v-foto" hidden>
+    <div class="card" style="display:grid;gap:16px">
+      <div><h2>Fotografar canhotos</h2>
+        <p class="lead">Coloque vários canhotos lado a lado numa mesa, com o número da nota bem visível, e tire uma foto só. O app lê os números sozinho e você confere antes de salvar.</p></div>
+      <div class="cn-fotobtns" id="f-escolher">
+        <label class="btn primary cn-grande"><input type="file" accept="image/*" capture="environment" id="f-camera" hidden>📷 Tirar foto</label>
+        <label class="btn cn-grande"><input type="file" accept="image/*" id="f-galeria" hidden>🖼️ Escolher da galeria</label>
+      </div>
+      <div id="f-trabalho" hidden style="display:grid;gap:14px">
+        <div class="cn-previa"><img id="f-img" alt="Foto dos canhotos"></div>
+        <div id="f-lendo" class="cn-lendo" role="status"><span class="cn-barra"><i id="f-barra"></i></span><span id="f-status">Lendo os números…</span></div>
+        <div id="f-resultado" hidden style="display:grid;gap:12px">
+          <div><b id="f-qtd"></b><p class="muted" style="margin:2px 0 0;font-size:14px">Confira com a foto. Toque no × para tirar um número errado e digite os que faltaram.</p></div>
+          <div class="cn-chips" id="f-chips"></div>
+          <form class="cn-add" id="f-add" novalidate>
+            <input type="text" id="f-novo" inputmode="numeric" autocomplete="off" placeholder="Número da nota" aria-label="Adicionar número da nota">
+            <button class="btn" type="submit">Adicionar</button>
+          </form>
+          <label class="f">Pasta onde o papel vai ficar (opcional)<input type="text" id="f-pasta" maxlength="60" autocomplete="off" placeholder="Ex.: Pasta dezembro A"></label>
+          <div class="actions" style="margin-top:0">
+            <button class="btn primary" type="button" id="f-salvar">Salvar</button>
+            <button class="btn" type="button" id="f-descartar">Descartar foto</button>
+            <span class="muted" id="f-msg" role="status"></span>
+          </div>
+        </div>
+      </div>
+      <div id="f-feito" hidden class="cn-feito" role="status">
+        <b id="f-feito-tit"></b><span id="f-feito-sub" class="muted"></span>
+        <div><button class="btn primary" type="button" id="f-outra">📷 Fotografar mais canhotos</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Buscar -->
+  <section id="v-busca" hidden>
+    <div class="head-row"><div><h1>Buscar canhoto</h1><p class="lead">Digite o número da nota. Pode colar vários números de uma vez, separados por espaço ou vírgula.</p></div></div>
+    <form class="card cn-busca" id="b-form" novalidate>
+      <input type="search" id="b-q" inputmode="numeric" autocomplete="off" placeholder="Ex.: 12345" aria-label="Número da nota">
+      <button class="btn primary" type="submit">Buscar</button>
+    </form>
+    <div id="b-res"></div>
+  </section>
+</main>
+
+<div id="janela-root" hidden>
+  <div class="scrim" id="janela-scrim"></div>
+  <div class="janela" role="dialog" aria-modal="true" aria-labelledby="janela-tit">
+    <div class="janela-cab"><h2 id="janela-tit" style="font-size:18px"></h2><button class="btn small" type="button" id="janela-fechar">Fechar</button></div>
+    <div id="janela-corpo"></div>
+  </div>
+</div>
+
+<footer class="rodape">
+  <div class="wrap">
+    <span>Canhotos de notas fiscais das lojas</span>
+    <span class="credito">App desenvolvido por Daniel Ozório Olmes</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="../comum.js"></script>
+<script src="ocr.js"></script>
+<script>
+(function () {
+  const { $, esc, toast, mensagemErro, store } = window.SAC;
+  const sb = window.SAC.cliente();
+  const S = { uid: null, nome: '', view: 'foto' };
+  const BUCKET = 'canhotos';
+  const quando = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  // número da nota: só dígitos, sem zeros à esquerda
+  const limpar = (v) => String(v || '').replace(/\D/g, '').replace(/^0+/, '');
+  const valido = (d) => d.length >= 1 && d.length <= 9;
+  const numerosDe = (txt) => [...new Set(String(txt || '').split(/[^\d.]+/).map(limpar).filter(valido))];
+
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}); });
+  if (!sb) { $('v-conectando').hidden = true; $('banners').innerHTML = window.SAC.configPendente(); return; }
+
+  // ---------- telas ----------
+  function mostrar(sec) {
+    $('v-conectando').hidden = true;
+    ['login', 'negado', 'foto', 'busca'].forEach((v) => { $('v-' + v).hidden = v !== sec; });
+    $('tabs').hidden = !['foto', 'busca'].includes(sec);
+    document.querySelectorAll('.tab[data-view]').forEach((b) => { if (b.dataset.view === sec) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (sec === 'busca') { if (!$('b-q').value.trim()) recentes(); setTimeout(() => $('b-q').focus(), 50); }
+  }
+  document.querySelectorAll('.tab[data-view]').forEach((b) => b.addEventListener('click', () => { S.view = b.dataset.view; mostrar(S.view); window.scrollTo(0, 0); }));
+
+  // ---------- login (mesmo do painel) ----------
+  const LIMITE_MS = 15000;
+  const comLimite = (p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('sem-resposta')), LIMITE_MS))]);
+  function bancoSemResposta() {
+    $('v-conectando').hidden = true;
+    $('banners').innerHTML = `<div class="banner"><div><b>O banco de dados não respondeu.</b> O plano gratuito do Supabase pausa o projeto depois de 7 dias sem uso. Para reativar: entre em <b>supabase.com</b>, abra o projeto do SAC e clique em <b>Restore project</b>. Espere uns minutos e tente de novo.
+      <div class="actions" style="margin-top:10px"><button class="btn small" type="button" onclick="location.reload()">Tentar de novo</button></div></div></div>`;
+  }
+  const vigia = setTimeout(() => { if (!$('v-conectando').hidden) bancoSemResposta(); }, LIMITE_MS);
+  $('login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('l-email').value.trim(), password = $('l-senha').value;
+    if (!email || !password) { $('l-msg').textContent = 'Informe e-mail e senha.'; return; }
+    $('l-btn').disabled = true; $('l-msg').textContent = 'Entrando…';
+    let error;
+    try { ({ error } = await comLimite(sb.auth.signInWithPassword({ email, password }))); }
+    catch (err) { $('l-btn').disabled = false; $('l-msg').textContent = ''; bancoSemResposta(); return; }
+    $('l-btn').disabled = false;
+    $('l-msg').textContent = error ? mensagemErro(error) : '';
+  });
+  const sair = () => sb.auth.signOut();
+  $('sair').addEventListener('click', sair); $('negado-sair').addEventListener('click', sair);
+  let iniciado;
+  sb.auth.onAuthStateChange((_ev, session) => {
+    const uid = session?.user?.id || null;
+    if (uid === iniciado) return;
+    iniciado = uid;
+    setTimeout(() => entrou(session), 0);
+  });
+  async function entrou(session) {
+    if (!session) { S.uid = null; mostrar('login'); return; }
+    S.uid = session.user.id;
+    let ok, error;
+    try { ({ data: ok, error } = await comLimite(sb.rpc('eh_equipe'))); } catch (e) { bancoSemResposta(); return; }
+    clearTimeout(vigia);
+    if (error) { bancoSemResposta(); return; }
+    if (!ok) { $('negado-email').textContent = session.user.email || ''; mostrar('negado'); return; }
+    $('banners').innerHTML = '';
+    const { data: eq } = await sb.from('equipe').select('nome').eq('user_id', S.uid).maybeSingle();
+    S.nome = (eq && eq.nome) || '';
+    mostrar(S.view);
+  }
+
+  // ---------- fotografar ----------
+  const F = { arquivo: null, numeros: [], jaSalvos: {}, url: null, lendo: 0 };
+  $('f-pasta').value = store.get('canhotos.pasta') || '';
+  $('f-pasta').addEventListener('change', () => store.set('canhotos.pasta', $('f-pasta').value.trim()));
+  ['f-camera', 'f-galeria'].forEach((id) => $(id).addEventListener('change', (e) => { const a = e.target.files && e.target.files[0]; e.target.value = ''; if (a) comecar(a); }));
+
+  async function comecar(arquivo) {
+    const minha = ++F.lendo;
+    F.arquivo = arquivo; F.numeros = []; F.jaSalvos = {};
+    if (F.url) URL.revokeObjectURL(F.url);
+    F.url = URL.createObjectURL(arquivo); $('f-img').src = F.url;
+    $('f-escolher').hidden = true; $('f-feito').hidden = true; $('f-trabalho').hidden = false;
+    $('f-lendo').hidden = false; $('f-resultado').hidden = true; $('f-msg').textContent = '';
+    $('f-barra').style.width = '5%'; $('f-status').textContent = 'Preparando o leitor de números… (na primeira vez demora um pouco mais)';
+    try {
+      const r = await window.LerCanhotos.ler(arquivo, (status, p) => {
+        if (minha !== F.lendo) return;
+        const baixando = /load|download|initializ/i.test(status);
+        $('f-barra').style.width = Math.round((baixando ? p * 0.3 : 0.3 + p * 0.7) * 100) + '%';
+        $('f-status').textContent = baixando ? 'Preparando o leitor de números…' : 'Lendo os números… ' + Math.round(p * 100) + '%';
+      });
+      if (minha !== F.lendo) return;
+      F.numeros = r.numeros;
+    } catch (err) {
+      if (minha !== F.lendo) return;
+      toast(err.message || 'Não foi possível ler a foto. Digite os números.');
+    }
+    $('f-lendo').hidden = true; $('f-resultado').hidden = false;
+    await conferirRepetidos();
+    desenharChips();
+    if (!F.numeros.length) setTimeout(() => $('f-novo').focus(), 50);
+  }
+  async function conferirRepetidos() {
+    if (!F.numeros.length) return;
+    const { data } = await sb.from('canhoto_notas').select('numero, canhoto_fotos(criado_em)').in('numero', F.numeros.map(Number));
+    (data || []).forEach((d) => { F.jaSalvos[String(d.numero)] = d.canhoto_fotos ? d.canhoto_fotos.criado_em : true; });
+  }
+  function desenharChips() {
+    const qtd = F.numeros.length;
+    $('f-qtd').textContent = qtd ? `${qtd} ${qtd === 1 ? 'número encontrado' : 'números encontrados'}` : 'Nenhum número encontrado na foto';
+    $('f-chips').innerHTML = F.numeros.map((num, i) => {
+      const ja = F.jaSalvos[num];
+      return `<span class="cn-chip${ja ? ' ja' : ''}"><b class="mono">${esc(num)}</b>${ja ? `<small>já salvo${ja !== true ? ' em ' + esc(new Date(ja).toLocaleDateString('pt-BR')) : ''}</small>` : ''}<button type="button" data-tirar="${i}" aria-label="Tirar o número ${esc(num)}">×</button></span>`;
+    }).join('');
+    $('f-salvar').textContent = qtd ? `Salvar ${qtd} ${qtd === 1 ? 'canhoto' : 'canhotos'}` : 'Salvar';
+    $('f-salvar').disabled = !qtd;
+  }
+  $('f-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-tirar]'); if (!b) return; F.numeros.splice(Number(b.dataset.tirar), 1); desenharChips(); });
+  $('f-add').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const novos = numerosDe($('f-novo').value).filter((d) => !F.numeros.includes(d));
+    if (!novos.length) { $('f-novo').focus(); return; }
+    F.numeros.push(...novos); $('f-novo').value = '';
+    await conferirRepetidos(); desenharChips(); $('f-novo').focus();
+  });
+  function limparFoto() {
+    F.lendo++; F.arquivo = null; F.numeros = [];
+    if (F.url) { URL.revokeObjectURL(F.url); F.url = null; }
+    $('f-img').removeAttribute('src'); $('f-trabalho').hidden = true; $('f-escolher').hidden = false;
+  }
+  $('f-descartar').addEventListener('click', limparFoto);
+  $('f-outra').addEventListener('click', () => { $('f-feito').hidden = true; $('f-escolher').hidden = false; window.scrollTo(0, 0); });
+  $('f-salvar').addEventListener('click', async () => {
+    if (!F.arquivo || !F.numeros.length) return;
+    const btn = $('f-salvar'); btn.disabled = true; $('f-msg').textContent = 'Enviando a foto…';
+    try {
+      const blob = await window.LerCanhotos.reduzir(F.arquivo);
+      const agora = new Date();
+      const caminho = `${agora.getFullYear()}/${String(agora.getMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.jpg`;
+      const up = await sb.storage.from(BUCKET).upload(caminho, blob, { contentType: 'image/jpeg', upsert: false });
+      if (up.error) throw up.error;
+      $('f-msg').textContent = 'Salvando os números…';
+      const pasta = $('f-pasta').value.trim() || null;
+      const { data: foto, error } = await sb.from('canhoto_fotos').insert({ caminho, pasta, enviado_por: S.uid, enviado_nome: S.nome || null }).select('id').single();
+      if (error) { await sb.storage.from(BUCKET).remove([caminho]); throw error; }
+      const r = await sb.from('canhoto_notas').insert(F.numeros.map((num) => ({ foto_id: foto.id, numero: Number(num) })));
+      if (r.error) { await sb.from('canhoto_fotos').delete().eq('id', foto.id); await sb.storage.from(BUCKET).remove([caminho]); throw r.error; }
+      const qtd = F.numeros.length, lista = F.numeros.join(', ');
+      limparFoto();
+      $('f-escolher').hidden = true; $('f-feito').hidden = false;
+      $('f-feito-tit').textContent = `✅ ${qtd} ${qtd === 1 ? 'canhoto salvo' : 'canhotos salvos'}`;
+      $('f-feito-sub').textContent = `Notas: ${lista}${pasta ? ' · ' + pasta : ''}`;
+      $('f-msg').textContent = '';
+      window.scrollTo(0, 0);
+    } catch (err) {
+      $('f-msg').textContent = mensagemErro(err);
+    } finally { btn.disabled = false; }
+  });
+
+  // ---------- buscar ----------
+  async function urlsAssinadas(caminhos) {
+    if (!caminhos.length) return {};
+    const { data } = await sb.storage.from(BUCKET).createSignedUrls(caminhos, 3600);
+    const m = {}; (data || []).forEach((d) => { if (d.signedUrl) m[d.path] = d.signedUrl; });
+    return m;
+  }
+  const FOTOS = {};
+  function cartao(f, urls, achados) {
+    const nums = (f.canhoto_notas || []).map((x) => String(x.numero)).sort((a, b) => a - b);
+    FOTOS[f.id] = f;
+    return `<article class="card cn-res">
+      <a class="cn-res-img" href="${esc(urls[f.caminho] || '#')}" target="_blank" rel="noopener" aria-label="Abrir a foto em tamanho grande">${urls[f.caminho] ? `<img src="${esc(urls[f.caminho])}" alt="Foto dos canhotos" loading="lazy">` : '<span class="muted">Foto indisponível</span>'}</a>
+      <div class="cn-res-info">
+        <div class="cn-res-nums">${nums.map((num) => `<span class="cn-num${achados.includes(num) ? ' achado' : ''}">${esc(num)}</span>`).join('')}</div>
+        <span class="muted">Salva em ${esc(quando(f.criado_em))}${f.enviado_nome ? ' por ' + esc(f.enviado_nome) : ''}</span>
+        ${f.pasta ? `<span class="cn-pasta">📁 Papel na: <b>${esc(f.pasta)}</b></span>` : ''}
+        <div class="cn-res-acoes">
+          <a class="btn small" href="${esc(urls[f.caminho] || '#')}" target="_blank" rel="noopener">Abrir foto</a>
+          <button class="btn small wa" type="button" data-partilhar="${esc(f.id)}">Compartilhar</button>
+          <button class="btn small" type="button" data-editar="${esc(f.id)}">Corrigir números</button>
+        </div>
+      </div>
+    </article>`;
+  }
+  const SELECT_FOTO = 'id, caminho, pasta, enviado_nome, criado_em, canhoto_notas(numero)';
+  async function recentes() {
+    $('b-res').innerHTML = '<div class="empty"><b>Carregando…</b></div>';
+    const { data, error } = await sb.from('canhoto_fotos').select(SELECT_FOTO).order('criado_em', { ascending: false }).limit(12);
+    if (error) { $('b-res').innerHTML = `<div class="empty"><b>Não foi possível carregar</b><span>${esc(mensagemErro(error))}</span></div>`; return; }
+    if (!data.length) { $('b-res').innerHTML = '<div class="empty"><b>Nenhum canhoto salvo ainda</b><span>Use a aba Fotografar para guardar os primeiros.</span></div>'; return; }
+    const urls = await urlsAssinadas(data.map((f) => f.caminho));
+    $('b-res').innerHTML = `<h2 class="cn-sub">Últimas fotos salvas</h2>` + data.map((f) => cartao(f, urls, [])).join('');
+  }
+  async function buscar() {
+    const nums = numerosDe($('b-q').value);
+    if (!nums.length) { recentes(); return; }
+    $('b-res').innerHTML = '<div class="empty"><b>Procurando…</b></div>';
+    const { data: hits, error } = await sb.from('canhoto_notas').select('numero, foto_id').in('numero', nums.map(Number));
+    if (error) { $('b-res').innerHTML = `<div class="empty"><b>Não foi possível buscar</b><span>${esc(mensagemErro(error))}</span></div>`; return; }
+    const achados = [...new Set(hits.map((h) => String(h.numero)))];
+    const faltam = nums.filter((d) => !achados.includes(d));
+    const ids = [...new Set(hits.map((h) => h.foto_id))];
+    let fotos = [];
+    if (ids.length) {
+      const r = await sb.from('canhoto_fotos').select(SELECT_FOTO).in('id', ids).order('criado_em', { ascending: false });
+      fotos = r.data || [];
+    }
+    const urls = await urlsAssinadas(fotos.map((f) => f.caminho));
+    const resumo = nums.length > 1
+      ? `<div class="kpis cn-kpis"><div class="kpi"><span>Procurados</span><b>${nums.length}</b></div><div class="kpi"><span>Encontrados</span><b>${achados.length}</b></div><div class="kpi"><span>Sem canhoto</span><b>${faltam.length}</b></div></div>` : '';
+    const falta = faltam.length ? `<div class="banner cn-falta"><div><b>${faltam.length === 1 ? 'Sem canhoto salvo para a nota' : 'Sem canhoto salvo para as notas'}:</b> <span class="mono">${faltam.map(esc).join(', ')}</span></div></div>` : '';
+    $('b-res').innerHTML = resumo + falta + (fotos.length ? fotos.map((f) => cartao(f, urls, achados)).join('') : (nums.length === 1 ? '' : ''));
+    if (!fotos.length && nums.length === 1) $('b-res').innerHTML = `<div class="empty"><b>Nenhum canhoto com a nota ${esc(nums[0])}</b><span>Confira o número ou se ele já foi fotografado.</span></div>`;
+  }
+  $('b-form').addEventListener('submit', (e) => { e.preventDefault(); buscar(); });
+
+  $('b-res').addEventListener('click', async (e) => {
+    const p = e.target.closest('[data-partilhar]'), ed = e.target.closest('[data-editar]');
+    if (p) {
+      const f = FOTOS[p.dataset.partilhar]; if (!f) return;
+      const nums = (f.canhoto_notas || []).map((x) => x.numero).join(', ');
+      try {
+        const { data } = await sb.storage.from(BUCKET).download(f.caminho);
+        const arq = new File([data], 'canhotos-' + nums.replace(/\D+/g, '-').slice(0, 60) + '.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [arq] })) { await navigator.share({ files: [arq], text: 'Canhotos das notas ' + nums }); return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(arq); a.download = arq.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        toast('Foto baixada. Agora é só anexar no WhatsApp.');
+      } catch (err) { if (!err || err.name !== 'AbortError') toast(mensagemErro(err)); }
+    }
+    if (ed) editar(FOTOS[ed.dataset.editar]);
+  });
+
+  // ---------- corrigir números / apagar foto ----------
+  function editar(f) {
+    if (!f) return;
+    let nums = (f.canhoto_notas || []).map((x) => String(x.numero));
+    const desenhar = () => { $('e-chips').innerHTML = nums.map((num, i) => `<span class="cn-chip"><b class="mono">${esc(num)}</b><button type="button" data-tirar="${i}" aria-label="Tirar ${esc(num)}">×</button></span>`).join('') || '<span class="muted">Nenhum número.</span>'; };
+    abrirJanela('Corrigir números', `<div style="display:grid;gap:12px">
+      <div class="cn-chips" id="e-chips"></div>
+      <form class="cn-add" id="e-add" novalidate><input type="text" id="e-novo" inputmode="numeric" autocomplete="off" placeholder="Número da nota" aria-label="Adicionar número"><button class="btn" type="submit">Adicionar</button></form>
+      <label class="f">Pasta onde o papel está<input type="text" id="e-pasta" maxlength="60" value="${esc(f.pasta || '')}"></label>
+      <div class="actions" style="margin-top:0"><button class="btn primary" type="button" id="e-salvar">Salvar correções</button><span class="muted" id="e-msg" role="status"></span></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <div><button class="btn small cn-perigo" type="button" id="e-apagar">Apagar esta foto e os números</button></div>
+    </div>`);
+    desenhar();
+    $('e-chips').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tirar]'); if (b) { nums.splice(Number(b.dataset.tirar), 1); desenhar(); } });
+    $('e-add').addEventListener('submit', (ev) => { ev.preventDefault(); numerosDe($('e-novo').value).forEach((d) => { if (!nums.includes(d)) nums.push(d); }); $('e-novo').value = ''; desenhar(); $('e-novo').focus(); });
+    $('e-salvar').addEventListener('click', async () => {
+      if (!nums.length) { $('e-msg').textContent = 'Deixe pelo menos um número, ou apague a foto.'; return; }
+      $('e-msg').textContent = 'Salvando…';
+      const antes = (f.canhoto_notas || []).map((x) => String(x.numero));
+      const sai = antes.filter((d) => !nums.includes(d)), entra = nums.filter((d) => !antes.includes(d));
+      let r;
+      if (sai.length && (r = await sb.from('canhoto_notas').delete().eq('foto_id', f.id).in('numero', sai.map(Number))).error) { $('e-msg').textContent = mensagemErro(r.error); return; }
+      if (entra.length && (r = await sb.from('canhoto_notas').insert(entra.map((d) => ({ foto_id: f.id, numero: Number(d) })))).error) { $('e-msg').textContent = mensagemErro(r.error); return; }
+      const pasta = $('e-pasta').value.trim() || null;
+      if (pasta !== (f.pasta || null) && (r = await sb.from('canhoto_fotos').update({ pasta }).eq('id', f.id)).error) { $('e-msg').textContent = mensagemErro(r.error); return; }
+      fecharJanela(); toast('Correções salvas.'); buscar();
+    });
+    $('e-apagar').addEventListener('click', async () => {
+      if (!confirm('Apagar esta foto e todos os números dela? Não dá para desfazer.')) return;
+      const r = await sb.from('canhoto_fotos').delete().eq('id', f.id);
+      if (r.error) { $('e-msg').textContent = mensagemErro(r.error); return; }
+      await sb.storage.from(BUCKET).remove([f.caminho]);
+      fecharJanela(); toast('Foto apagada.'); buscar();
+    });
+  }
+
+  // ---------- janela ----------
+  function abrirJanela(tit, corpo) { $('janela-tit').textContent = tit; $('janela-corpo').innerHTML = corpo; $('janela-root').hidden = false; $('janela-fechar').focus(); }
+  function fecharJanela() { $('janela-root').hidden = true; $('janela-corpo').innerHTML = ''; }
+  $('janela-fechar').addEventListener('click', fecharJanela); $('janela-scrim').addEventListener('click', fecharJanela);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('janela-root').hidden) fecharJanela(); });
+})();
+</script>
+</body>
+</html>

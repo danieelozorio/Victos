@@ -485,11 +485,12 @@ create table if not exists public.vasilhame_movimentos (
 create index if not exists vasilhame_mov_fornecedor_idx on public.vasilhame_movimentos (fornecedor_id, data);
 create index if not exists vasilhame_mov_data_idx on public.vasilhame_movimentos (data desc);
 
--- Saldo de cada fornecedor (o que está com a gente): trouxe − levou, sem os cancelados.
+-- Saldo de cada fornecedor: quanto das NOSSAS caixas e paletes está com ele.
+-- levou − trouxe (devolveu), sem os cancelados. Ajuste: levou soma, trouxe tira.
 create or replace view public.vasilhame_saldos with (security_invoker = true) as
   select f.id as fornecedor_id, f.nome, f.documento, f.whatsapp, f.ativo,
-         coalesce(sum(m.caixas_trouxe - m.caixas_levou) filter (where not m.cancelado), 0)::integer as caixas,
-         coalesce(sum(m.paletes_trouxe - m.paletes_levou) filter (where not m.cancelado), 0)::integer as paletes,
+         coalesce(sum(m.caixas_levou - m.caixas_trouxe) filter (where not m.cancelado), 0)::integer as caixas,
+         coalesce(sum(m.paletes_levou - m.paletes_trouxe) filter (where not m.cancelado), 0)::integer as paletes,
          max(m.data) filter (where not m.cancelado) as ultima_visita
     from public.fornecedores f
     left join public.vasilhame_movimentos m on m.fornecedor_id = f.id
@@ -532,13 +533,13 @@ as $$
     'assinatura_recebedor', m.assinatura_recebedor, 'assinatura_fornecedor', m.assinatura_fornecedor,
     'cancelado', m.cancelado, 'cancelado_motivo', m.cancelado_motivo,
     'fornecedor', f.nome, 'fornecedor_doc', f.documento,
-    'saldo_caixas_apos', (select coalesce(sum(x.caixas_trouxe - x.caixas_levou), 0) from public.vasilhame_movimentos x
+    'saldo_caixas_apos', (select coalesce(sum(x.caixas_levou - x.caixas_trouxe), 0) from public.vasilhame_movimentos x
                            where x.fornecedor_id = m.fornecedor_id and not x.cancelado and x.numero <= m.numero),
-    'saldo_paletes_apos', (select coalesce(sum(x.paletes_trouxe - x.paletes_levou), 0) from public.vasilhame_movimentos x
+    'saldo_paletes_apos', (select coalesce(sum(x.paletes_levou - x.paletes_trouxe), 0) from public.vasilhame_movimentos x
                            where x.fornecedor_id = m.fornecedor_id and not x.cancelado and x.numero <= m.numero),
-    'saldo_caixas_atual', (select coalesce(sum(x.caixas_trouxe - x.caixas_levou), 0) from public.vasilhame_movimentos x
+    'saldo_caixas_atual', (select coalesce(sum(x.caixas_levou - x.caixas_trouxe), 0) from public.vasilhame_movimentos x
                            where x.fornecedor_id = m.fornecedor_id and not x.cancelado),
-    'saldo_paletes_atual', (select coalesce(sum(x.paletes_trouxe - x.paletes_levou), 0) from public.vasilhame_movimentos x
+    'saldo_paletes_atual', (select coalesce(sum(x.paletes_levou - x.paletes_trouxe), 0) from public.vasilhame_movimentos x
                            where x.fornecedor_id = m.fornecedor_id and not x.cancelado))
   from public.vasilhame_movimentos m join public.fornecedores f on f.id = m.fornecedor_id
   where m.token = p_token and length(p_token) = 32;

@@ -21,13 +21,13 @@
         ${d.placa ? `<dt>Placa</dt><dd class="mono">${esc(d.placa)}</dd>` : ''}
       </dl>
       <table class="cn-tab">
-        <thead><tr><th>Item</th><th>Trouxe</th><th>Levou</th><th>Saldo depois</th></tr></thead>
+        <thead><tr><th>Item</th><th>Devolveu</th><th>Levou</th><th>Ficou com ele</th></tr></thead>
         <tbody>
           <tr><td>Caixas plásticas</td><td>${n(d.caixas_trouxe)}</td><td>${n(d.caixas_levou)}</td><td><b>${n(d.saldo_caixas_apos)}</b></td></tr>
           <tr><td>Paletes</td><td>${n(d.paletes_trouxe)}</td><td>${n(d.paletes_levou)}</td><td><b>${n(d.saldo_paletes_apos)}</b></td></tr>
         </tbody>
       </table>
-      <p class="cn-nota">"Saldo depois" é quanto do fornecedor ficou com ${esc(empresa || 'a empresa')} após este canhoto.</p>
+      <p class="cn-nota">As caixas e paletes são de ${esc(empresa || 'a empresa')}. "Ficou com ele" é quanto ficou com o fornecedor após este canhoto.</p>
       ${d.observacao ? `<p class="cn-obs"><b>Observação:</b> ${esc(d.observacao)}</p>` : ''}
       ${ajuste ? '' : `<div class="cn-ass">
         <figure><div class="cn-ass-img">${d.assinatura_recebedor ? `<img src="${esc(d.assinatura_recebedor)}" alt="Assinatura de quem recebeu">` : ''}</div>
@@ -43,9 +43,9 @@
       `*${d.tipo === 'ajuste' ? 'Ajuste de saldo' : 'Canhoto de vasilhames'} ${num(d.numero)}*${empresa ? ' · ' + empresa : ''}`,
       `Fornecedor: ${d.fornecedor}`,
       `Data: ${fmtData(d.data)}`,
-      `Caixas plásticas: trouxe ${n(d.caixas_trouxe)}, levou ${n(d.caixas_levou)}`,
-      `Paletes: trouxe ${n(d.paletes_trouxe)}, levou ${n(d.paletes_levou)}`,
-      `Saldo com ${empresa || 'a gente'}: ${n(d.saldo_caixas_apos)} caixas e ${n(d.saldo_paletes_apos)} paletes`,
+      `Caixas plásticas: devolveu ${n(d.caixas_trouxe)}, levou ${n(d.caixas_levou)}`,
+      `Paletes: devolveu ${n(d.paletes_trouxe)}, levou ${n(d.paletes_levou)}`,
+      `*Ficou com você: ${n(d.saldo_caixas_apos)} caixas e ${n(d.saldo_paletes_apos)} paletes${empresa ? ' de ' + empresa : ''}*`,
       '', `Canhoto assinado: ${link}`
     ];
     if (d.cancelado) linhas.unshift('*CANCELADO*' + (d.cancelado_motivo ? ': ' + d.cancelado_motivo : ''));
@@ -78,7 +78,7 @@
     const cols = [P, P + 380, P + 560, P + 740];
     g.fillStyle = '#f4f6f9'; g.fillRect(P, y - 44, W - 2 * P, 64);
     g.fillStyle = '#5a6b85'; g.font = fonte('bold', 26);
-    ['Item', 'Trouxe', 'Levou', 'Saldo depois'].forEach((t, i) => g.fillText(t, cols[i] + 16, y));
+    ['Item', 'Devolveu', 'Levou', 'Ficou com ele'].forEach((t, i) => g.fillText(t, cols[i] + 16, y));
     [['Caixas plásticas', d.caixas_trouxe, d.caixas_levou, d.saldo_caixas_apos], ['Paletes', d.paletes_trouxe, d.paletes_levou, d.saldo_paletes_apos]].forEach((l) => {
       y += 72; g.fillStyle = '#1e2a3c';
       l.forEach((v, i) => { g.font = fonte(i === 3 ? 'bold' : 'normal', 32); g.fillText(i ? n(v) : v, cols[i] + 16, y); });

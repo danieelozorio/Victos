@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Canhoto de vasilhames</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Open+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="caixas.css">
+<link rel="icon" type="image/png" href="../img/us-favicon.png">
+<meta name="theme-color" content="#c4000e">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <span class="brand">
+      <picture>
+        <source srcset="../img/unisuper-logo-escuro.png" media="(prefers-color-scheme: dark)">
+        <img class="logo" src="../img/unisuper-logo-grande.png" alt="UniSuper" width="496" height="250">
+      </picture>
+      <span class="brand-sub">Canhoto de vasilhames</span>
+    </span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="area"><div class="empty" style="margin-top:24px"><b>Carregando canhoto…</b></div></div>
+  <div class="acoes-canhoto" id="acoes" hidden style="margin-top:14px;max-width:720px">
+    <button class="btn primary" type="button" id="salvar">Salvar como imagem</button>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="../comum.js"></script>
+<script src="canhoto.js"></script>
+<script>
+(async function () {
+  const { $, esc, toast, mensagemErro } = window.SAC;
+  const cfg = window.SAC_CONFIG || {};
+  const sb = window.SAC.cliente();
+  let token = '';
+  try { token = new URLSearchParams(location.search).get('t') || ''; } catch (e) { /* ok */ }
+  const erro = (t, s) => { $('area').innerHTML = `<div class="empty" style="margin-top:24px"><b>${esc(t)}</b><span>${esc(s)}</span></div>`; };
+  if (!sb) return erro('Não foi possível abrir o canhoto', 'O sistema está sem conexão com o banco de dados.');
+  if (!/^[0-9a-f]{32}$/.test(token)) return erro('Link incompleto', 'Confira se o link foi copiado inteiro da mensagem do WhatsApp.');
+  const { data, error } = await sb.rpc('canhoto_publico', { p_token: token });
+  if (error) return erro('Não foi possível abrir o canhoto', mensagemErro(error));
+  if (!data) return erro('Canhoto não encontrado', 'Este link não corresponde a nenhum canhoto. Peça um novo link a quem registrou.');
+  document.title = 'Canhoto ' + Canhoto.num(data.numero) + ' · ' + data.fornecedor;
+  $('area').innerHTML = Canhoto.html(data, cfg.empresa) +
+    `<p class="muted" style="max-width:720px;margin:10px 0 0">Saldo atual de ${esc(data.fornecedor)} com ${esc(cfg.empresa || 'a empresa')}: <b>${Number(data.saldo_caixas_atual).toLocaleString('pt-BR')} caixas</b> e <b>${Number(data.saldo_paletes_atual).toLocaleString('pt-BR')} paletes</b>.</p>`;
+  $('acoes').hidden = false;
+  $('salvar').addEventListener('click', async () => {
+    const blob = await Canhoto.imagem(data, cfg.empresa);
+    const nome = 'canhoto-' + String(data.numero).padStart(6, '0') + '.png';
+    const arq = new File([blob], nome, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [arq] })) {
+      try { await navigator.share({ files: [arq], title: 'Canhoto ' + Canhoto.num(data.numero) }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('Imagem do canhoto salva.');
+  });
+})();
+</script>
+</body>
+</html>

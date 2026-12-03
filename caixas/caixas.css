@@ -104,3 +104,26 @@
 .est-linha b { font-family: var(--f-display); font-size: 26px; min-width: 3ch; text-align: right; }
 .est-linha b.neg { color: var(--bad); }
 .est-aviso { margin: 4px 0 0; font-size: 13px; color: var(--bad); }
+
+/* Limpeza por quinzena */
+.qz-filtros { display: grid; gap: 12px; margin-bottom: 14px; }
+.qz-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.qz-per { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.qz-per b { font-family: var(--f-display); font-size: 18px; }
+.qz-per span { color: var(--muted); font-size: 14px; }
+.qz-preco { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.qz-preco .f { flex: 1 1 200px; }
+.qz-row { display: grid; grid-template-columns: minmax(0, 1fr) 100px 120px auto; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
+.qz-row:first-child { border-top: 0; }
+.qz-forn { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.qz-forn .muted { font-size: 13px; overflow-wrap: anywhere; }
+.qz-num { text-align: right; font-variant-numeric: tabular-nums; }
+.qz-num b { font-family: var(--f-display); font-size: 20px; display: block; }
+.qz-num small { color: var(--muted); font-size: 12px; }
+@media (max-width: 620px) {
+  .qz-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .qz-forn { grid-column: 1 / -1; }
+  .qz-num { text-align: left; }
+  .qz-row .btn { grid-column: 1 / -1; justify-content: center; }
+  .qz-nav .btn { padding-inline: 10px; }
+}

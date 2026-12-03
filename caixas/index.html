@@ -73,10 +73,6 @@
         <div class="fields">
           <label class="f full"><span>Fornecedor <span class="req">*</span></span><select id="mv-forn"></select></label>
           <p class="muted full" id="mv-saldo" style="margin:0"></p>
-          <label class="f">Motorista<input type="text" id="mv-mot" maxlength="120" autocomplete="off"></label>
-          <label class="f">Documento do motorista<input type="text" id="mv-doc" maxlength="40" autocomplete="off" placeholder="CPF ou RG"></label>
-          <label class="f">Placa<input type="text" id="mv-placa" maxlength="10" autocomplete="off" autocapitalize="characters" placeholder="ABC1D23"></label>
-          <label class="f">Observação<input type="text" id="mv-obs" maxlength="1000" autocomplete="off" placeholder="Opcional"></label>
         </div>
       </fieldset>
 
@@ -104,7 +100,7 @@
             <div class="ass-acoes"><span class="muted" style="font-size:13px">Assinatura de quem recebeu</span><button class="btn small" type="button" data-limpar="ass-receb">Limpar</button></div>
           </div>
           <div class="ass-campo">
-            <span class="f"><span>Fornecedor / motorista</span><span class="muted" style="font-weight:400" id="mv-ass-nome">Usa o nome do motorista ou do fornecedor</span></span>
+            <label class="f">Nome do motorista<input type="text" id="mv-mot" maxlength="120" autocomplete="off" placeholder="Quem está assinando"></label>
             <div class="ass-quadro" id="ass-forn"><canvas aria-label="Área para assinar: fornecedor ou motorista"></canvas><span class="ass-dica">Assine aqui com o dedo</span></div>
             <div class="ass-acoes"><span class="muted" style="font-size:13px">Assinatura do fornecedor / motorista</span><button class="btn small" type="button" data-limpar="ass-forn">Limpar</button></div>
           </div>
@@ -129,7 +125,7 @@
     <div class="head-row"><div><h1>Movimentações</h1><p class="lead">Todos os canhotos. Toque num deles para ver, reenviar no WhatsApp ou cancelar.</p></div>
       <button class="btn" type="button" id="mv-csv">Exportar planilha (CSV)</button></div>
     <div class="filters">
-      <input type="search" id="h-q" placeholder="Buscar por nº, motorista ou placa" aria-label="Buscar">
+      <input type="search" id="h-q" placeholder="Buscar por nº ou motorista" aria-label="Buscar">
       <select id="h-forn" aria-label="Fornecedor"></select>
       <label class="f" style="font-weight:400"><span class="muted" style="font-size:12px">De</span><input type="date" id="h-de" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)"></label>
       <label class="f" style="font-weight:400"><span class="muted" style="font-size:12px">Até</span><input type="date" id="h-ate" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)"></label>
@@ -382,12 +378,10 @@
   document.querySelectorAll('[data-passo]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.passo; $(id).value = Math.max(0, qtd(id) + Number(b.dataset.d)); atualizarPrevia(); }));
   CAMPOS.forEach((id) => $(id).addEventListener('input', atualizarPrevia));
   $('mv-forn').addEventListener('change', atualizarPrevia);
-  $('mv-mot').addEventListener('input', atualizarPrevia);
   function atualizarPrevia() {
     const f = S.forn.find((x) => x.fornecedor_id === $('mv-forn').value);
     $('mv-saldo').textContent = f ? `Saldo atual de ${f.nome}: ${n(f.caixas)} caixas e ${n(f.paletes)} paletes.` : '';
     $('mv-previa').textContent = f ? `Depois deste canhoto: ${n(f.caixas + qtd('caixas_trouxe') - qtd('caixas_levou'))} caixas e ${n(f.paletes + qtd('paletes_trouxe') - qtd('paletes_levou'))} paletes com ${EMP || 'a gente'}.` : '';
-    $('mv-ass-nome').textContent = $('mv-mot').value.trim() || (f ? f.nome : 'Usa o nome do motorista ou do fornecedor');
   }
   $('mv-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -399,8 +393,8 @@
     if (!$('mv-receb').value.trim()) return msg('Escreva o nome de quem recebeu.', $('mv-receb'));
     if (assReceb.vazio()) return msg('Falta a assinatura de quem recebeu.');
     if (assForn.vazio()) return msg('Falta a assinatura do fornecedor ou motorista.');
-    const dados = { fornecedor_id: fid, tipo: 'visita', ...q, motorista_nome: $('mv-mot').value.trim() || null, motorista_doc: $('mv-doc').value.trim() || null,
-      placa: $('mv-placa').value.trim().toUpperCase() || null, observacao: $('mv-obs').value.trim() || null, recebedor_nome: $('mv-receb').value.trim(),
+    const dados = { fornecedor_id: fid, tipo: 'visita', ...q, motorista_nome: $('mv-mot').value.trim() || null,
+      recebedor_nome: $('mv-receb').value.trim(),
       assinatura_recebedor: assReceb.imagem(), assinatura_fornecedor: assForn.imagem(), registrado_por: S.uid };
     $('mv-salvar').disabled = true; msg('Salvando canhoto…');
     const { data, error } = await sb.from('vasilhame_movimentos').insert(dados).select('token').single();
@@ -441,7 +435,7 @@
     window.scrollTo(0, 0); toast('Canhoto ' + Canhoto.num(cn.numero) + ' salvo.');
   }
   $('mv-outra').addEventListener('click', () => {
-    CAMPOS.forEach((c) => { $(c).value = 0; }); ['mv-forn', 'mv-mot', 'mv-doc', 'mv-placa', 'mv-obs'].forEach((id) => { $(id).value = ''; });
+    CAMPOS.forEach((c) => { $(c).value = 0; }); ['mv-forn', 'mv-mot'].forEach((id) => { $(id).value = ''; });
     assReceb.limpar(); assForn.limpar(); atualizarPrevia();
     $('mv-feito').hidden = true; $('mv-form').hidden = false; ajustarQuadros(); window.scrollTo(0, 0);
   });

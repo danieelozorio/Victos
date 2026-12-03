@@ -33,6 +33,7 @@
       <button class="tab" type="button" data-view="movs">Movimentações</button>
       <button class="tab" type="button" data-view="forn">Fornecedores</button>
       <button class="tab" type="button" data-view="giro">Saldos e giro</button>
+      <button class="tab" type="button" data-view="limpeza">Limpeza</button>
       <button class="tab" type="button" id="sair">Sair</button>
     </nav>
   </div>
@@ -158,6 +159,23 @@
       <button type="button" data-gper="30" aria-pressed="true">30 dias</button><button type="button" data-gper="90">90 dias</button><button type="button" data-gper="180">6 meses</button><button type="button" data-gper="365">1 ano</button></div></div>
     <div id="g-corpo"></div>
   </section>
+
+  <!-- Limpeza por quinzena -->
+  <section id="v-limpeza" hidden>
+    <div class="head-row"><div><h1>Limpeza por quinzena</h1><p class="lead">Quantas caixas cada fornecedor levou na quinzena (dia 1 ao 15 e dia 16 ao fim do mês), para cobrar a limpeza. Canhotos cancelados e ajustes de saldo não entram.</p></div></div>
+    <div class="card qz-filtros">
+      <div class="qz-nav">
+        <button class="btn small" type="button" id="qz-ant" aria-label="Quinzena anterior">‹ Anterior</button>
+        <div class="qz-per"><b id="qz-nome"></b><span id="qz-datas"></span></div>
+        <button class="btn small" type="button" id="qz-prox" aria-label="Próxima quinzena">Próxima ›</button>
+      </div>
+      <div class="qz-preco">
+        <label class="f">Valor da limpeza por caixa (R$)<input type="text" id="qz-valor" inputmode="decimal" placeholder="Ex.: 0,50" autocomplete="off"></label>
+        <button class="btn" type="button" id="qz-csv">Exportar planilha (CSV)</button>
+      </div>
+    </div>
+    <div id="qz-corpo"></div>
+  </section>
 </main>
 
 <div id="janela-root" hidden>
@@ -200,12 +218,13 @@
   // ---------- telas ----------
   function mostrar(sec) {
     $('v-conectando').hidden = true;
-    ['login', 'negado', 'nova', 'movs', 'forn', 'giro'].forEach((v) => { $('v-' + v).hidden = v !== sec; });
-    $('tabs').hidden = !['nova', 'movs', 'forn', 'giro'].includes(sec);
+    ['login', 'negado', 'nova', 'movs', 'forn', 'giro', 'limpeza'].forEach((v) => { $('v-' + v).hidden = v !== sec; });
+    $('tabs').hidden = !['nova', 'movs', 'forn', 'giro', 'limpeza'].includes(sec);
     document.querySelectorAll('.tab[data-view]').forEach((b) => { if (b.dataset.view === sec) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (sec === 'nova') { ajustarQuadros(); }
     if (sec === 'movs') carregarMovs();
     if (sec === 'giro') carregarGiro();
+    if (sec === 'limpeza') carregarQuinzena();
   }
   document.querySelectorAll('.tab[data-view]').forEach((b) => b.addEventListener('click', () => { S.view = b.dataset.view; mostrar(S.view); window.scrollTo(0, 0); }));
 
@@ -542,6 +561,85 @@
         <p class="muted" style="margin:0;font-size:13px"><b>Retorno</b> = quanto devolveu ÷ quanto levou no período. <b>Voltam em</b> = o que está com ele ÷ média diária que ele devolve (quanto menor, mais rápido o giro). Ajustes de saldo e canhotos cancelados não entram no período.${dp != null ? ` Paletes voltam em cerca de ${n(dp)} dias.` : ''}</p>
       </section>`;
   }
+
+  // ---------- limpeza por quinzena ----------
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const dm = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  // quinzena = { a: ano, m: mês (0-11), q: 1 ou 2 }
+  const hoje = new Date();
+  let QZ = { a: hoje.getFullYear(), m: hoje.getMonth(), q: hoje.getDate() <= 15 ? 1 : 2 };
+  let QZ_DADOS = null;
+  function limitesQZ(z) {
+    const ini = new Date(z.a, z.m, z.q === 1 ? 1 : 16);
+    const fim = z.q === 1 ? new Date(z.a, z.m, 16) : new Date(z.a, z.m + 1, 1); // exclusivo
+    const ult = new Date(fim.getTime() - 864e5);
+    return { ini, fim, ult, nome: `${z.q}ª quinzena de ${MESES[z.m]}/${z.a}`, datas: `${dm(ini)} a ${dm(ult)}/${z.a}` };
+  }
+  function moverQZ(d) {
+    let { a, m, q } = QZ; q += d;
+    if (q > 2) { q = 1; m++; } if (q < 1) { q = 2; m--; }
+    if (m > 11) { m = 0; a++; } if (m < 0) { m = 11; a--; }
+    QZ = { a, m, q }; carregarQuinzena();
+  }
+  $('qz-ant').addEventListener('click', () => moverQZ(-1));
+  $('qz-prox').addEventListener('click', () => moverQZ(1));
+  const valorCaixa = () => { const v = parseFloat(String($('qz-valor').value).replace(/\./g, '').replace(',', '.')); return v > 0 ? v : 0; };
+  $('qz-valor').value = store.get('caixas.valorLimpeza') || '';
+  $('qz-valor').addEventListener('input', () => { store.set('caixas.valorLimpeza', $('qz-valor').value.trim()); if (QZ_DADOS) desenharQuinzena(); });
+
+  async function carregarQuinzena() {
+    const L = limitesQZ(QZ);
+    $('qz-nome').textContent = L.nome;
+    $('qz-datas').textContent = L.datas + (new Date() >= L.ini && new Date() < L.fim ? ' · em andamento' : '');
+    $('qz-prox').disabled = L.fim > new Date();
+    $('qz-corpo').innerHTML = '<div class="empty"><b>Somando…</b></div>';
+    const { data, error } = await sb.from('vasilhame_movimentos').select('numero, data, fornecedor_id, caixas_levou')
+      .eq('tipo', 'visita').eq('cancelado', false).gt('caixas_levou', 0)
+      .gte('data', L.ini.toISOString()).lt('data', L.fim.toISOString()).order('data').limit(5000);
+    if (error) { QZ_DADOS = null; $('qz-corpo').innerHTML = `<div class="empty"><b>Não foi possível somar</b><span>${esc(mensagemErro(error))}</span></div>`; return; }
+    const por = {};
+    (data || []).forEach((m) => { (por[m.fornecedor_id] = por[m.fornecedor_id] || { caixas: 0, canhotos: [] }); por[m.fornecedor_id].caixas += m.caixas_levou; por[m.fornecedor_id].canhotos.push(m); });
+    QZ_DADOS = { L, linhas: Object.entries(por).map(([fid, o]) => ({ fid, f: S.forn.find((x) => x.fornecedor_id === fid) || { nome: '(fornecedor removido)' }, ...o })).sort((a, b) => b.caixas - a.caixas) };
+    desenharQuinzena();
+  }
+  function textoQuinzena(l, L, valor) {
+    const linhas = [`*Limpeza de caixas · ${L.nome}*${EMP ? ' · ' + EMP : ''}`, `Período: ${L.datas}`, `Fornecedor: ${l.f.nome}`, '',
+      `Caixas levadas: *${n(l.caixas)}* (em ${l.canhotos.length} ${l.canhotos.length === 1 ? 'canhoto' : 'canhotos'})`,
+      ...l.canhotos.map((c) => `• ${Canhoto.num(c.numero)} · ${dm(new Date(c.data))} · ${n(c.caixas_levou)} caixas`)];
+    if (valor) linhas.push('', `Limpeza: ${n(l.caixas)} × ${reais(valor)} = *${reais(l.caixas * valor)}*`);
+    return linhas.join('\n');
+  }
+  function desenharQuinzena() {
+    const { L, linhas } = QZ_DADOS, valor = valorCaixa();
+    if (!linhas.length) { $('qz-corpo').innerHTML = `<div class="empty"><b>Nenhuma caixa levada nesta quinzena</b><span>${esc(L.datas)}</span></div>`; return; }
+    const tot = linhas.reduce((t, l) => ({ c: t.c + l.caixas, k: t.k + l.canhotos.length }), { c: 0, k: 0 });
+    $('qz-corpo').innerHTML = `<div class="kpis">
+        <div class="kpi"><span>Caixas levadas</span><b>${n(tot.c)}</b></div>
+        <div class="kpi"><span>Fornecedores</span><b>${n(linhas.length)}</b></div>
+        <div class="kpi"><span>Canhotos</span><b>${n(tot.k)}</b></div>
+        <div class="kpi"><span>Total da limpeza</span><b>${valor ? reais(tot.c * valor) : '—'}</b></div>
+      </div>
+      <div class="list">${linhas.map((l, i) => { const num = waNumero(l.f.whatsapp || '');
+        return `<div class="qz-row">
+          <div class="qz-forn"><b>${esc(l.f.nome)}</b><span class="muted">${l.canhotos.length} ${l.canhotos.length === 1 ? 'canhoto' : 'canhotos'}: ${l.canhotos.map((c) => esc(Canhoto.num(c.numero).replace('Nº ', ''))).join(', ')}</span></div>
+          <div class="qz-num"><b>${n(l.caixas)}</b><small>caixas</small></div>
+          <div class="qz-num"><b>${valor ? reais(l.caixas * valor) : '—'}</b><small>limpeza</small></div>
+          <a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/${num || ''}?text=${encodeURIComponent(textoQuinzena(l, L, valor))}">${num ? 'Enviar no WhatsApp' : 'WhatsApp'}</a>
+        </div>`; }).join('')}</div>
+      ${valor ? '' : '<p class="muted" style="font-size:13px">Preencha o valor por caixa lá em cima para calcular quanto cobrar de cada fornecedor.</p>'}`;
+  }
+  $('qz-csv').addEventListener('click', () => {
+    if (!QZ_DADOS || !QZ_DADOS.linhas.length) return toast('Nada para exportar nesta quinzena.');
+    const { L, linhas } = QZ_DADOS, valor = valorCaixa();
+    const cel = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const fmtV = (v) => v.toFixed(2).replace('.', ',');
+    const cols = ['Quinzena', 'Fornecedor', 'Documento', 'Canhotos', 'Caixas levadas', 'Valor por caixa', 'Total da limpeza'];
+    const rows = linhas.map((l) => [L.datas, l.f.nome, l.f.documento, l.canhotos.map((c) => c.numero).join(' '), l.caixas, valor ? fmtV(valor) : '', valor ? fmtV(l.caixas * valor) : ''].map(cel).join(';'));
+    const blob = new Blob(['\ufeff' + cols.map(cel).join(';') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `limpeza-caixas-${L.ini.toISOString().slice(0, 10)}-a-${new Date(L.ult.getTime() + 12 * 36e5).toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
 
   // ---------- janela ----------
   function abrirJanela(tit, corpo) { $('janela-tit').textContent = tit; $('janela-corpo').innerHTML = corpo; $('janela-root').hidden = false; $('janela-fechar').focus(); }

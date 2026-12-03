@@ -66,6 +66,7 @@ A página das lojas é um **app instalável**. No Android, ao abrir o site pelo 
 
 Endereço: `https://danieelozorio.github.io/Victos/caixas/`. Usa o mesmo login da equipe e é instalável no celular.
 
+- **Limpeza:** por quinzena (1 a 15 e 16 ao fim do mês), quantas caixas cada fornecedor levou e o valor da limpeza, com envio no WhatsApp e planilha.
 - **Fornecedores:** cadastro com CNPJ/CPF e WhatsApp, e quanto das nossas caixas plásticas e paletes está com cada um.
 - **Nova movimentação:** em cada visita, quantas caixas e paletes ele **devolveu** e **levou**, com o estoque que fica com ele aparecendo na hora. Você e o motorista **assinam com o dedo** na tela.
 - **Canhoto numerado** (Nº 000001…), com as duas assinaturas e o saldo depois da visita. O botão do WhatsApp manda um resumo com o link do canhoto, que o fornecedor abre sem login. Também dá para compartilhar o canhoto como imagem.

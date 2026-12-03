@@ -55,7 +55,7 @@
   if (!data) return erro('Canhoto não encontrado', 'Este link não corresponde a nenhum canhoto. Peça um novo link a quem registrou.');
   document.title = 'Canhoto ' + Canhoto.num(data.numero) + ' · ' + data.fornecedor;
   $('area').innerHTML = Canhoto.html(data, cfg.empresa) +
-    `<p class="muted" style="max-width:720px;margin:10px 0 0">Saldo atual de ${esc(data.fornecedor)} com ${esc(cfg.empresa || 'a empresa')}: <b>${Number(data.saldo_caixas_atual).toLocaleString('pt-BR')} caixas</b> e <b>${Number(data.saldo_paletes_atual).toLocaleString('pt-BR')} paletes</b>.</p>`;
+    `<p class="muted" style="max-width:720px;margin:10px 0 0">Hoje estão com ${esc(data.fornecedor)}: <b>${Number(data.saldo_caixas_atual).toLocaleString('pt-BR')} caixas</b> e <b>${Number(data.saldo_paletes_atual).toLocaleString('pt-BR')} paletes</b>${cfg.empresa ? ' de ' + esc(cfg.empresa) : ''}.</p>`;
   $('acoes').hidden = false;
   $('salvar').addEventListener('click', async () => {
     const blob = await Canhoto.imagem(data, cfg.empresa);

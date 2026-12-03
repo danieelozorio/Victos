@@ -93,3 +93,14 @@
 .acoes-canhoto { display: flex; flex-wrap: wrap; gap: 8px; }
 .acoes-canhoto .btn { flex: 1 1 200px; justify-content: center; }
 .btn.wa { background: #1f9d55; border-color: #1f9d55; color: #ffffff; }
+
+/* Estoque com o fornecedor (prévia ao preencher) */
+.estoque { margin-top: 12px; border: 2px solid var(--accent); border-radius: 12px; padding: 12px 16px; background: var(--surface); display: grid; gap: 6px; }
+.est-tit { font-weight: 700; font-size: 14px; color: var(--muted); }
+.est-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 10px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.est-linha > span:first-child { font-weight: 600; }
+.est-antes { color: var(--muted); font-size: 16px; }
+.est-seta { color: var(--muted); }
+.est-linha b { font-family: var(--f-display); font-size: 26px; min-width: 3ch; text-align: right; }
+.est-linha b.neg { color: var(--bad); }
+.est-aviso { margin: 4px 0 0; font-size: 13px; color: var(--bad); }
